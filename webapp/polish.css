@@ -1,0 +1,466 @@
+/* 3-qatlam: skeleton · admin statistika · xabar · jadval formasi va zona ranglari */
+
+/* ——— Skeleton ——— */
+.sk {
+  display: block; border-radius: 8px;
+  background: linear-gradient(100deg, rgba(255,255,255,.06) 30%, rgba(255,255,255,.15) 50%, rgba(255,255,255,.06) 70%) 0 0 / 220% 100%;
+  animation: sk-shine 1.3s linear infinite;
+}
+@keyframes sk-shine { to { background-position: -220% 0; } }
+.sk-line { margin: 5px 0; }
+.sk-ava { width: 44px; height: 44px; border-radius: 12px; flex: none; }
+.sk-card { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.sk-card > span { flex: 1; min-width: 0; }
+.sk-tr td { padding: 14px 6px; }
+.sk-tr .sk-line { margin: 0 auto; } .sk-tr td.pl .sk-line { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+
+/* ——— Admin: statistika ——— */
+.st-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.st-kpi { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 14px; }
+.st-kpi b { font: 700 24px/1.1 var(--font-d, 'Rajdhani', sans-serif); color: #fff; }
+.st-kpi span { color: var(--ink-2, #a7b4d0); font-size: 13px; }
+.st-kpi small { color: var(--ink-3, #6f7d9c); font-size: 11.5px; }
+.st-box { margin: 10px 0; padding: 14px; }
+.st-box h3 { margin: 0 0 10px; font: 600 16px var(--font-d, 'Rajdhani', sans-serif); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.st-box h3 small { color: var(--ink-3, #6f7d9c); font-weight: 500; font-size: 12px; }
+.st-chart { width: 100%; height: auto; display: block; overflow: visible; }
+.st-chart line { stroke: rgba(255,255,255,.14); stroke-width: 1; }
+.st-chart rect { fill: var(--cy, #3fd8ff); opacity: .9; transition: opacity .15s; }
+.st-chart rect:hover { opacity: 1; }
+.st-chart.c-vi rect { fill: var(--vi, #8b5cf6); } .st-chart.c-am rect { fill: var(--am, #ffb03a); }
+.st-axis { display: flex; justify-content: space-between; margin-top: 6px; color: var(--ink-3, #6f7d9c); font-size: 11px; }
+.st-lg { display: flex; align-items: center; gap: 8px; margin: 7px 0; font-size: 13px; }
+.st-lg > span { flex: 0 0 38%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-lg i { flex: 1; height: 8px; border-radius: 99px; background: rgba(255,255,255,.08); overflow: hidden; }
+.st-lg u { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--vi, #8b5cf6), var(--cy, #3fd8ff)); text-decoration: none; transition: width .4s; }
+.st-lg b { flex: none; min-width: 44px; text-align: right; font-weight: 600; color: var(--ink-2, #a7b4d0); }
+
+/* ——— Admin: ommaviy xabar ——— */
+.bc-form { display: grid; gap: 10px; margin: 10px 0; padding: 14px; }
+.bc-form textarea {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 120px; padding: 12px; border-radius: 12px;
+  border: 1px solid rgba(255,255,255,.14); background: rgba(0,0,0,.28); color: #fff; font: 400 15px/1.45 'Inter', system-ui, sans-serif;
+}
+.bc-form textarea:focus { outline: 2px solid rgba(63,216,255,.55); outline-offset: 1px; }
+.bc-meta { display: flex; justify-content: space-between; color: var(--ink-3, #6f7d9c); font-size: 12.5px; }
+.bc-item { margin: 8px 0; padding: 12px; } .bc-item p { margin: 8px 0; word-break: break-word; }
+
+/* ——— Reyting jadvali: forma (so'nggi 5 o'yin) ——— */
+.r-table th.frm, .r-table td.frm { min-width: 128px; }
+.fm { display: inline-flex; gap: 4px; align-items: center; justify-content: center; }
+.fm em { color: var(--ink-3, #6f7d9c); font-style: normal; }
+.fd { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 6px; font: 700 11px/1 'Rajdhani', 'Sora', sans-serif; font-style: normal; color: #fff; }
+.fd.w { background: #16a34a; } .fd.d { background: #6b7280; } .fd.l { background: #dc2626; }
+
+/* Zonalar: chap chetda rangli chiziq (chempionlar ligasi — ko'k, Yevropa ligasi — to'q sariq, tushish zonasi — qizil) */
+.r-table tr.z-cl td:first-child { box-shadow: inset 3px 0 0 #4f8cff; }
+.r-table tr.z-el td:first-child { box-shadow: inset 3px 0 0 #ff9f5a; }
+.r-table tr.z-rel td { background: linear-gradient(90deg, rgba(255,92,108,.16), rgba(255,92,108,.03)); }
+.r-table tr.z-rel td:first-child { box-shadow: inset 3px 0 0 #ef4444; }
+.r-table tr.z-rel .pos { background: rgba(239,68,68,.22); color: #ff8a95; }
+
+/* ——— Admin: dedlayn bloki ——— */
+.ad-dl { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,.12); display: grid; gap: 8px; }
+
+/* Kunlik bonus va do'st taklifi: paket kartochkasi ko'rinishida (Do'kon → Coins) */
+.bonus-tile{justify-content:flex-start;text-align:center;}
+.bonus-tile .bonus-ico{font-size:30px;line-height:1;margin-bottom:2px;}
+.bonus-tile > b{font:700 16px 'Rajdhani',sans-serif;color:#fff;line-height:1.2;}
+.bonus-tile > small{color:var(--muted);font-size:12px;line-height:1.3;}
+.bonus-tile .pack-buy:disabled{opacity:.55;cursor:default;}
+
+/* Admin: klublar holati (band / bo'sh) */
+.ad-clgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.ad-cl{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);}
+.ad-cl b{font-size:14px;line-height:1.2;}
+.ad-cl small{font-size:12px;opacity:.8;word-break:break-word;}
+.ad-cl.taken{border-color:rgba(255,90,90,.55);}
+.ad-cl.free{border-color:rgba(80,220,120,.55);}
+
+
+/* Qizil belgilar: o'qilmagan xabarlar soni (klub kartasi va pastki menyudagi «Klublarim») */
+.mc-badge, .l-nav .nav-badge { background: #ef4444; color: #fff; font: 700 11px 'Rajdhani', sans-serif; font-style: normal; line-height: 1; display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; box-shadow: 0 0 0 2px rgba(10,12,24,.9); pointer-events: none; }
+.mc-badge { position: absolute; top: 6px; left: 8px; }
+.mc em { right: 8px; }
+.l-nav button { position: relative; }
+.l-nav .nav-badge { position: absolute; top: 2px; left: calc(50% + 6px); }
+
+/* Pastki menyuda klub logotipi va Me tepasidagi ingichka Admin panel */
+.l-nav .nav-crest { display: grid; place-items: center; width: 26px; height: 26px; line-height: 1; }
+.l-nav .nav-crest img { width: 24px; height: 24px; object-fit: contain; }
+.l-nav .nav-crest b { font-size: 16px; }
+.pf-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.adm-thin { background: rgba(8,10,22,.75); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 14px; padding: 6px 12px; font: 600 13px 'Rajdhani', sans-serif; letter-spacing: .04em; cursor: pointer; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.adm-thin:active { transform: scale(.96); }
+
+/* Klub logotipi menyuda boshqa ikonkalar bilan bir balandlikda tursin */
+.l-nav .nav-crest { height: 23px; width: 23px; overflow: visible; }
+.l-nav .nav-crest, .l-nav .nav-crest * { line-height: 1; font-size: 15px; }
+.l-nav .nav-crest img { width: 23px; height: 23px; display: block; }
+
+/* Do'kon → Sell: egasi bor kubok yorqin va bosiladi, qolganlari xira */
+.sell-card { position: relative; }
+.sell-card.own { border-color: rgba(34,197,94,.55); box-shadow: 0 0 18px rgba(34,197,94,.18); }
+.sell-card.own[data-act] { cursor: pointer; }
+.sell-card.own[data-act]:active { transform: scale(.97); }
+.sell-card.dim { opacity: .5; }
+.sell-card .sell-no { color: #94a3b8; font-size: 13px; margin: 0; }
+.sell-card .sell-n { position: absolute; top: 8px; right: 10px; background: #22c55e; color: #fff; font: 700 12px 'Rajdhani', sans-serif; font-style: normal; border-radius: 10px; padding: 2px 7px; }
+.sell-card .sell-btn { pointer-events: none; }
+
+/* Do'kon → Sell: rasm burchagida nechta borligi, qizil Sell tugmasi */
+.sell-card .sell-img { position: relative; display: inline-block; }
+.sell-card .sell-n { position: absolute; top: -4px; right: -14px; min-width: 22px; height: 22px; padding: 0 6px; display: grid; place-items: center; background: #22c55e; color: #fff; font: 700 13px 'Rajdhani', sans-serif; font-style: normal; border-radius: 11px; box-shadow: 0 0 0 2px #12152a; }
+.sell-card .sell-n.zero { background: #475569; }
+.sell-card .sell-price b { color: #fde68a; font-size: 15px; }
+.sell-red { border: 0; border-radius: 12px; padding: 9px 26px; cursor: pointer; color: #fff; font: 700 15px 'Rajdhani', sans-serif; letter-spacing: .05em; background: linear-gradient(135deg, #dc2626, #ef4444); box-shadow: 0 4px 14px rgba(239,68,68,.35); }
+.sell-red.off { opacity: .55; box-shadow: none; }
+.sell-red:active { transform: scale(.96); }
+.sell-card.dim { opacity: 1; }
+
+/* ——— Game bo'limi: hozirgi raqib kartasi ——— */
+.gh-card { background: linear-gradient(160deg, rgba(30,36,66,.9), rgba(12,15,32,.95)); border: 1px solid rgba(255,255,255,.12); border-radius: 26px; padding: 16px 14px 14px; margin-bottom: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.gh-cap { display: flex; align-items: center; justify-content: space-between; font: 700 13px 'Rajdhani', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #94a3b8; margin-bottom: 10px; }
+.gh-mno { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 800; letter-spacing: 0.5px; }
+.gh-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.gh-side { display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; gap: 3px; }
+.gh-lbl { font: 700 11px 'Rajdhani', sans-serif; letter-spacing: .2em; color: #64748b; }
+.gh-crest { width: 96px; height: 96px; display: grid; place-items: center; }
+.gh-crest img, .gh-crest .crest { width: 96px; height: 96px; object-fit: contain; }
+.gh-side b { font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #e2e8f0; }
+.gh-side em { font-style: normal; font-size: 13px; color: #94a3b8; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gh-vs { font: 800 22px 'Rajdhani', sans-serif; color: #8b5cf6; padding: 0 4px; }
+.gh-res { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 14px 0 4px; min-height: 34px; flex-wrap: wrap; }
+.gh-score { font: 800 34px 'Rajdhani', sans-serif; color: #22d3ee; letter-spacing: .04em; }
+.gh-score.wait { color: #fbbf24; }
+.gh-none { color: #94a3b8; font-size: 14px; }
+.gh-note { text-align: center; color: #94a3b8; font-size: 13px; margin: 4px 0 0; }
+.gh-wait { text-align: center; color: #94a3b8; font-size: 13px; margin: -6px 0 16px; }
+.gh-row { display: flex; gap: 8px; margin-top: 12px; }
+.gh-row.sub { gap: 6px; }
+.gh-main { flex: 1; border: 0; border-radius: 14px; padding: 13px 10px; font: 700 16px 'Rajdhani', sans-serif; letter-spacing: .04em; color: #04121a; background: linear-gradient(135deg, #22d3ee, #34d399); cursor: pointer; }
+.gh-main.ghost { background: rgba(255,255,255,.08); color: #e2e8f0; }
+.gh-main.bad { background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff; }
+.gh-sub { position: relative; flex: 1; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: #e2e8f0; border-radius: 12px; padding: 10px 6px; font: 600 13px 'Rajdhani', sans-serif; cursor: pointer; }
+.gh-sub:disabled, .gh-sub.off { opacity: .45; }
+.gh-sub .gm-badge { position: absolute; top: -6px; right: -4px; }
+.gh-main:active, .gh-sub:active { transform: scale(.97); }
+
+/* Bosh sahifa: Rasmiy va Norasmiy turnirlar ketma-ket (tepa va past) */
+main.page .carousel { flex-direction: column; overflow: visible; scroll-snap-type: none; margin: 0; padding: 4px 0 6px; gap: 14px; }
+main.page .carousel > .card { flex: none; width: 100%; min-height: 168px; }
+/* Umumiy Qoidalar */
+.rl-plus { font-size: 24px; line-height: 1; color: #22d3ee; }
+.rl-text { white-space: pre-wrap; line-height: 1.55; font-size: 16px; }
+.rl-adm { display: flex; gap: 10px; margin: 12px 0; }
+.rl-btn { flex: 1; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.06); color: #e2e8f0; border-radius: 12px; padding: 11px; font: 600 15px 'Rajdhani', sans-serif; cursor: pointer; }
+.rl-btn.bad { color: #fca5a5; border-color: rgba(239,68,68,.45); }
+.rl-lbl { display: block; color: #94a3b8; font-size: 13px; margin: 14px 0 6px; }
+.rl-input { width: 100%; box-sizing: border-box; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; color: #fff; padding: 12px 14px; font: 500 16px 'Inter', sans-serif; outline: none; }
+.rl-input:focus { border-color: #22d3ee; }
+.rl-area { min-height: 260px; resize: vertical; line-height: 1.5; }
+.rl-save { width: 100%; margin-top: 16px; border: 0; border-radius: 14px; padding: 14px; font: 700 17px 'Rajdhani', sans-serif; letter-spacing: .04em; color: #04121a; background: linear-gradient(135deg, #22d3ee, #34d399); cursor: pointer; }
+
+/* Norasmiy turnirlar: vaqtincha qulflangan */
+.card-private.locked { position: relative; filter: grayscale(.75) brightness(.8); opacity: .75; }
+.card-private .lock-badge { position: absolute; top: 14px; right: 16px; font-size: 26px; z-index: 3; filter: none; }
+
+/* O'yin kartasi: tartib raqami (#N) har doim o'ng yuqori burchakda */
+.gh-card { position: relative; }
+.gh-cap { padding-right: 56px; }
+.gh-mno { position: absolute; top: 14px; right: 14px; margin: 0; line-height: 1.2; }
+
+/* Chempionlar ligasi: o'yinchi ko'rinishi */
+#ucl { padding: 16px; }
+.ucl-wrap { max-width: 720px; margin: 0 auto; }
+.ucl-wrap h2 { margin: 4px 0 8px; }
+.ucl-wrap h3 { margin: 18px 0 8px; }
+.ucl-meta { opacity: .85; margin-bottom: 10px; }
+.ucl-note { opacity: .7; }
+.ucl-tag { display: inline-block; font-size: 12px; opacity: .8; margin: 6px 8px 6px 0; }
+.ucl-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 10px; background: rgba(255,255,255,.06); margin-bottom: 6px; }
+.ucl-scroll { overflow-x: auto; }
+.ucl-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ucl-table th, .ucl-table td { padding: 6px 4px; text-align: center; }
+.ucl-table td.l { text-align: left; }
+.ucl-table tr.q { background: rgba(80,200,120,.14); }
+.ut-hint { font-size: 12px; opacity: .75; margin: 6px 0 0; }
+
+/* ===== Chempionlar ligasi: yangi dizayn (uc-) ===== */
+#ucl { padding: 14px 12px 90px; }
+.uc-wrap { max-width: 760px; margin: 0 auto; color: #e8f1ff; }
+.uc-hero { position: relative; overflow: hidden; border-radius: 22px; padding: 18px 18px 16px;
+  background: radial-gradient(120% 140% at 0% 0%, rgba(63,216,255,.35), transparent 55%),
+              radial-gradient(120% 140% at 100% 100%, rgba(139,92,246,.45), transparent 60%),
+              linear-gradient(135deg, #0b1d3a, #14113a); border: 1px solid rgba(255,255,255,.1);
+  box-shadow: 0 18px 40px -20px rgba(63,216,255,.5); }
+.uc-hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.uc-badge { font: 700 11px/1 'Rajdhani', sans-serif; letter-spacing: .14em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.12); }
+.uc-season { font-size: 12px; opacity: .7; }
+.uc-hero-title { font: 700 30px/1.1 'Rajdhani', sans-serif; letter-spacing: .02em; margin: 12px 0 10px; }
+.uc-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.uc-chip { font-size: 12px; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+.uc-chip-hot { background: linear-gradient(90deg, #8b5cf6, #3fd8ff); border-color: transparent; color: #071420; font-weight: 700; }
+
+.uc-champ { display: flex; align-items: center; gap: 14px; margin: 14px 0; padding: 14px 16px; border-radius: 18px;
+  background: linear-gradient(120deg, rgba(251,191,36,.22), rgba(251,191,36,.04)); border: 1px solid rgba(251,191,36,.45); }
+.uc-champ small { display: block; color: #fbbf24; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.uc-champ b { font: 700 20px 'Rajdhani', sans-serif; }
+
+.uc-sec { margin-top: 18px; }
+.uc-sec h3 { font: 700 15px 'Rajdhani', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #9fdcff; margin: 0 0 10px 4px; }
+.uc-empty { opacity: .7; text-align: center; padding: 18px; }
+
+.uc-crest { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; width: 42px; height: 42px; }
+.uc-crest img { width: 100%; height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 4px 10px rgba(0,0,0,.45)); }
+.uc-crest-sm { width: 26px; height: 26px; }
+.uc-crest-lg { width: 60px; height: 60px; }
+.uc-crest-ph { border-radius: 50%; background: linear-gradient(135deg, #1e3a6e, #3b2a6e); font: 700 16px 'Rajdhani', sans-serif; color: #cfe9ff; }
+.uc-crest-sm.uc-crest-ph { font-size: 12px; }
+
+.uc-mine { display: grid; gap: 10px; }
+.uc-match { border-radius: 18px; padding: 12px 12px 14px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); }
+.uc-match.won { border-color: rgba(74,222,128,.55); box-shadow: inset 3px 0 0 #4ade80; }
+.uc-match.lost { border-color: rgba(248,113,113,.4); box-shadow: inset 3px 0 0 #f87171; }
+.uc-match-tag { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; opacity: .65; margin-bottom: 8px; }
+.uc-match-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.uc-side { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; min-width: 0; }
+.uc-side b { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.uc-side small { font-size: 11px; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.uc-score { font: 700 26px 'Rajdhani', sans-serif; padding: 0 10px; border-radius: 12px; background: rgba(0,0,0,.25); }
+.uc-score.uc-vs { font-size: 16px; letter-spacing: .14em; opacity: .75; }
+
+.uc-table-wrap { overflow-x: auto; border-radius: 18px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.uc-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 420px; }
+.uc-table th { font-size: 11px; opacity: .6; font-weight: 600; padding: 10px 6px; text-align: center; }
+.uc-table td { padding: 9px 6px; text-align: center; border-top: 1px solid rgba(255,255,255,.06); }
+.uc-table th.l, .uc-table td.l { text-align: left; }
+.uc-table td.pos { opacity: .7; width: 28px; }
+.uc-table td.pts { font: 700 15px 'Rajdhani', sans-serif; color: #9fdcff; }
+.uc-table td.pos-gd { color: #4ade80; }
+.uc-table td.neg-gd { color: #f87171; }
+.uc-table tr.q { background: linear-gradient(90deg, rgba(74,222,128,.14), transparent 70%); }
+.uc-table tr.q td.pos { color: #4ade80; opacity: 1; font-weight: 700; }
+.uc-trow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.uc-trow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uc-legend { font-size: 12px; opacity: .75; margin: 8px 4px 0; display: flex; align-items: center; gap: 6px; }
+.uc-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 4px; background: rgba(74,222,128,.5); }
+
+.uc-bracket { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(180px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 4px; }
+.uc-col { display: flex; flex-direction: column; gap: 10px; justify-content: space-around; }
+.uc-col-h { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; opacity: .65; text-align: center; }
+.uc-ko { border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); overflow: hidden; }
+.uc-ko-team { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
+.uc-ko-team + .uc-ko-team { border-top: 1px solid rgba(255,255,255,.07); }
+.uc-ko-team span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; opacity: .85; }
+.uc-ko-team b { font: 700 16px 'Rajdhani', sans-serif; min-width: 18px; text-align: right; opacity: .6; }
+.uc-ko-team.w span, .uc-ko-team.w b { opacity: 1; color: #4ade80; }
+
+/* ===== Bosh sahifa: Chempionlar ligasi kartasi va qulflangan Ligalar ===== */
+.card-ucl { --img: url('cards/modes/cl.jpg'); border-color: rgba(80, 155, 255, .52); box-shadow: 0 28px 64px -30px rgba(0, 0, 0, .95), 0 0 46px -12px rgba(45, 115, 255, .5), inset 0 1px 0 rgba(255, 255, 255, .34); }
+
+.rb.is-locked .rb-in img { filter: grayscale(.65) brightness(.42); }
+.rb.is-locked { opacity: .88; }
+.rb-lock { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: radial-gradient(circle at center, rgba(7, 10, 20, .35), rgba(7, 10, 20, .72)); pointer-events: none; }
+.rb-lock-ico { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 28px;
+  background: rgba(12, 18, 36, .78); border: 1.5px solid rgba(255, 255, 255, .28); box-shadow: 0 12px 30px rgba(0, 0, 0, .55); backdrop-filter: blur(8px); }
+.rb-lock small { font: 700 13px/1 'Rajdhani', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #fff;
+  padding: 6px 14px; border-radius: 999px; background: rgba(12, 18, 36, .82); border: 1px solid rgba(255, 255, 255, .22); }
+
+/* ===== Chempionlar ligasi: Yevropa davlatlari va klublar registratsiyasi ===== */
+.uc-wrap.uc-has-bar { padding-bottom: 88px; }
+.uc-topbar { margin-bottom: 12px; }
+.uc-topbar .back { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); border-radius: 14px; padding: 9px 14px; color: #e8f1ff; font: 600 14px 'Rajdhani', sans-serif; letter-spacing: .04em; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.uc-sub { margin: -4px 4px 12px; font-size: 13px; color: rgba(214,228,255,.72); line-height: 1.4; }
+.uc-alert { margin-top: 12px; padding: 11px 14px; border-radius: 14px; font-size: 13px; color: #fde68a; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.35); }
+
+.uc-countries { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.uc-country { display: flex; align-items: center; gap: 10px; padding: 14px 12px; border-radius: 18px; border: 1px solid rgba(255,255,255,.12);
+  background: linear-gradient(135deg, rgba(19,34,68,.88), rgba(16,18,48,.88)); color: #f1f6ff; text-align: left; cursor: pointer;
+  box-shadow: 0 12px 26px -18px rgba(63,216,255,.55); transition: transform .15s, border-color .15s; }
+.uc-country:active { transform: scale(.97); border-color: rgba(63,216,255,.55); }
+.uc-cflag { font-size: 28px; line-height: 1; flex-shrink: 0; }
+.uc-cinfo { display: flex; flex-direction: column; min-width: 0; flex: 1; gap: 2px; }
+.uc-cinfo b { font: 700 16px/1.15 'Rajdhani', sans-serif; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uc-cinfo small { font-size: 11px; color: rgba(186,214,255,.72); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uc-cchev { font-size: 20px; color: rgba(159,220,255,.7); }
+
+.uc-ct-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 14px 16px; border-radius: 20px;
+  background: linear-gradient(135deg, rgba(19,34,68,.92), rgba(22,18,54,.92)); border: 1px solid rgba(255,255,255,.11); }
+.uc-ct-flag { font-size: 36px; line-height: 1; }
+.uc-ct-head h2 { margin: 0; font: 700 24px/1.1 'Rajdhani', sans-serif; }
+.uc-ct-head small { font-size: 12px; color: rgba(186,214,255,.75); }
+
+.uc-lg-list { display: grid; gap: 16px; }
+.uc-lg-sec { border-radius: 20px; padding: 14px 12px; background: rgba(12,20,42,.66); border: 1px solid rgba(255,255,255,.09); }
+.uc-lg-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.uc-lg-logo { width: 34px; height: 34px; object-fit: contain; flex-shrink: 0; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)); }
+.uc-lg-mini { width: 18px; height: 18px; object-fit: contain; flex-shrink: 0; }
+.uc-lg-meta { display: flex; flex-direction: column; }
+.uc-lg-meta b { font: 700 17px/1.1 'Rajdhani', sans-serif; letter-spacing: .03em; color: #f2f7ff; }
+.uc-lg-meta small { font-size: 11px; color: rgba(159,220,255,.75); }
+
+.uc-clubs-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 520px) { .uc-clubs-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.uc-club { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; min-height: 92px;
+  border-radius: 16px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.04); color: #e8f1ff; cursor: pointer;
+  transition: transform .13s, border-color .13s, background .13s, box-shadow .13s; }
+.uc-club:active:not(:disabled) { transform: scale(.96); }
+.uc-club.sel { border-color: #3fd8ff; background: linear-gradient(155deg, rgba(63,216,255,.22), rgba(139,92,246,.22)); box-shadow: 0 0 0 1px rgba(63,216,255,.5), 0 10px 24px -12px rgba(63,216,255,.75); }
+.uc-club.taken { opacity: .42; cursor: not-allowed; filter: grayscale(.65); }
+.uc-reg-crest { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+.uc-reg-crest img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0,0,0,.45)); }
+.uc-reg-crest b { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #1e3a6e, #3b2a6e); font: 700 15px 'Rajdhani', sans-serif; color: #cfe9ff; }
+.uc-club-name { font: 600 11px/1.2 'Inter', sans-serif; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.uc-taken-tag { position: absolute; top: 5px; right: 5px; font-style: normal; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+  padding: 2px 6px; border-radius: 999px; background: rgba(239,68,68,.28); color: #fecaca; border: 1px solid rgba(239,68,68,.45); }
+
+.uc-reg-bar { position: fixed; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 40;
+  max-width: 736px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border-radius: 18px; background: rgba(10,18,38,.92); backdrop-filter: blur(14px);
+  border: 1px solid rgba(63,216,255,.35); box-shadow: 0 18px 40px -12px rgba(0,0,0,.85); }
+.uc-reg-bar.idle { justify-content: center; border-color: rgba(255,255,255,.14); }
+.uc-reg-hint { font-size: 13px; color: rgba(214,228,255,.72); padding: 4px 0; }
+.uc-reg-sel { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.uc-reg-sel-txt { display: flex; flex-direction: column; min-width: 0; }
+.uc-reg-sel-txt b { font: 700 15px/1.15 'Rajdhani', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uc-reg-sel-txt small { font-size: 11px; color: rgba(159,220,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.uc-reg-btn { flex-shrink: 0; border: 0; border-radius: 14px; padding: 11px 16px; cursor: pointer;
+  background: linear-gradient(90deg, #3fd8ff, #8b5cf6); color: #061322; font: 700 14px/1 'Rajdhani', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.uc-reg-btn:disabled { opacity: .55; cursor: not-allowed; }
+
+.uc-myreg { margin-top: 16px; padding: 16px; border-radius: 20px; background: linear-gradient(135deg, rgba(22,42,84,.88), rgba(24,18,56,.88));
+  border: 1px solid rgba(63,216,255,.42); box-shadow: 0 16px 36px -22px rgba(63,216,255,.7); }
+.uc-myreg-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.uc-myreg-lbl { font: 700 11px/1 'Rajdhani', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #7ee8ff; }
+.uc-myreg-ct { font-size: 12px; color: rgba(232,241,255,.85); }
+.uc-myreg-body { display: flex; align-items: center; gap: 14px; }
+.uc-myreg-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.uc-myreg-info b { font: 700 22px/1.1 'Rajdhani', sans-serif; }
+.uc-myreg-lg { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: rgba(186,214,255,.85); }
+.uc-myreg-note { margin: 12px 0; font-size: 13px; line-height: 1.4; color: rgba(214,228,255,.76); }
+.uc-leave-btn { width: 100%; border: 1px solid rgba(248,113,113,.4); background: rgba(239,68,68,.12); color: #fecaca;
+  border-radius: 13px; padding: 10px 14px; font: 700 13px 'Rajdhani', sans-serif; letter-spacing: .04em; cursor: pointer; }
+.uc-leave-btn:disabled { opacity: .5; }
+
+.uc-reg-list { display: grid; gap: 8px; }
+.uc-reg-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 14px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.uc-reg-item.me { border-color: rgba(63,216,255,.5); background: rgba(63,216,255,.1); }
+.uc-reg-item-txt { display: flex; flex-direction: column; min-width: 0; }
+.uc-reg-item-txt b { font: 600 14px/1.2 'Rajdhani', sans-serif; display: flex; align-items: center; gap: 6px; }
+.uc-reg-item-txt b i { font-style: normal; font-size: 10px; padding: 2px 6px; border-radius: 999px; background: rgba(63,216,255,.22); color: #7ee8ff; }
+.uc-reg-item-txt small { font-size: 11px; color: rgba(186,214,255,.7); }
+
+/* Norasmiy turnir: format tugmalari (Liga / UCL) */
+.ut-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.ut-preset { flex: 1 1 140px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: inherit; font: 600 13px 'Rajdhani', sans-serif; letter-spacing: .04em; cursor: pointer; }
+.ut-preset.on { border-color: transparent; background: linear-gradient(90deg, #8b5cf6, #3fd8ff); color: #071420; }
+
+/* JCH: guruh jadvallari */
+.r-groups { display: grid; gap: 12px; }
+.r-gh { margin: 4px 2px 6px; font: 700 14px 'Rajdhani', sans-serif; letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.ut-wc { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.ut-wc[hidden] { display: none; }
+
+/* ===== Norasmiy turnirlar: yangi dizayn (#unofficial) ===== */
+#unofficial { padding-bottom: 96px; }
+#unofficial .page.l-page { max-width: 760px; margin: 0 auto; }
+#unofficial .back { border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); border-radius: 14px; padding: 9px 14px; color: #e8f1ff; font: 600 14px 'Rajdhani', sans-serif; letter-spacing: .04em; }
+
+/* Ro'yxat kartalari */
+#unofficial .ut-card { position: relative; overflow: hidden; border-radius: 20px; padding: 16px 16px; background: linear-gradient(135deg, rgba(20,34,68,.92), rgba(16,14,48,.92)); border: 1px solid rgba(255,255,255,.09); box-shadow: 0 16px 34px -22px rgba(63,216,255,.55); transition: transform .15s, border-color .15s; }
+#unofficial .ut-card:active { transform: scale(.985); }
+#unofficial .ut-card::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 4px; background: linear-gradient(180deg, #3fd8ff, #8b5cf6); }
+#unofficial .ut-card b { font: 700 19px 'Rajdhani', sans-serif; letter-spacing: .02em; color: #f2f7ff; }
+#unofficial .ut-card small { color: rgba(214,228,255,.7); font-size: 12.5px; }
+#unofficial .ut-ico { width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; font-size: 22px; background: linear-gradient(135deg, rgba(63,216,255,.2), rgba(139,92,246,.25)); border: 1px solid rgba(255,255,255,.1); }
+
+/* Sarlavha (hero) */
+#unofficial .ut-hero { position: relative; overflow: hidden; border-radius: 22px; padding: 18px; margin-bottom: 14px; background: radial-gradient(120% 140% at 0% 0%, rgba(63,216,255,.32), transparent 55%), radial-gradient(120% 140% at 100% 100%, rgba(139,92,246,.4), transparent 60%), linear-gradient(135deg, #0b1d3a, #14113a); border: 1px solid rgba(255,255,255,.1); box-shadow: 0 18px 40px -22px rgba(63,216,255,.5); }
+#unofficial .ut-hero b, #unofficial .ut-hero h2 { font: 700 26px/1.1 'Rajdhani', sans-serif; letter-spacing: .02em; color: #f5faff; }
+#unofficial .ut-hero small { color: rgba(214,228,255,.75); }
+
+/* Yorliqlar va holat */
+#unofficial .ut-tag, #unofficial .ut-st { display: inline-block; font: 600 11px/1 'Rajdhani', sans-serif; letter-spacing: .1em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); color: #d9ecff; }
+#unofficial .ut-st.live, #unofficial .ut-tag.hot { background: linear-gradient(90deg, #8b5cf6, #3fd8ff); color: #071420; border-color: transparent; font-weight: 700; }
+
+/* Forma */
+#unofficial .ut-form { gap: 14px; padding: 16px; border-radius: 22px; background: rgba(16,26,52,.85); border: 1px solid rgba(255,255,255,.08); }
+#unofficial .ut-form label { font: 600 13px 'Rajdhani', sans-serif; letter-spacing: .06em; text-transform: uppercase; color: #9fdcff; gap: 6px; }
+#unofficial .ut-form input, #unofficial .ut-form select { border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(5,12,30,.7); color: #f2f7ff; padding: 12px 14px; font: 500 15px 'Inter', sans-serif; text-transform: none; letter-spacing: 0; }
+#unofficial .ut-form input:focus, #unofficial .ut-form select:focus { outline: none; border-color: #3fd8ff; box-shadow: 0 0 0 3px rgba(63,216,255,.18); }
+#unofficial .ut-form .l-reg { border: 0; border-radius: 16px; padding: 14px; font: 700 16px 'Rajdhani', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #071420; background: linear-gradient(90deg, #3fd8ff, #8b5cf6); box-shadow: 0 12px 26px -12px rgba(63,216,255,.7); }
+#unofficial .ut-hint { font-size: 12px; color: rgba(214,228,255,.6); }
+#unofficial .ut-presets { gap: 10px; }
+#unofficial .ut-preset { flex: 1 1 150px; border-radius: 16px; padding: 12px 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); font: 700 14px 'Rajdhani', sans-serif; letter-spacing: .05em; color: #e4f1ff; }
+#unofficial .ut-preset.on { background: linear-gradient(90deg, #8b5cf6, #3fd8ff); color: #071420; border-color: transparent; box-shadow: 0 10px 22px -12px rgba(63,216,255,.8); }
+#unofficial .ut-wc { gap: 10px; }
+
+/* Jadvallar */
+#unofficial .r-wrap { border-radius: 20px; overflow-x: auto; background: rgba(12,22,46,.7); border: 1px solid rgba(255,255,255,.08); }
+#unofficial .r-table { min-width: 0; width: 100%; font-size: 14px; }
+#unofficial .r-table th { font: 600 12px 'Rajdhani', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: rgba(214,228,255,.55); padding: 12px 6px; }
+#unofficial .r-table td { padding: 11px 6px; font: 500 14px 'Inter', sans-serif; color: #e7f0ff; }
+#unofficial .r-table td.pl b { font: 600 15px 'Rajdhani', sans-serif; letter-spacing: .02em; }
+#unofficial .r-table td.pl small { font-size: 11px; color: rgba(214,228,255,.55); }
+#unofficial .r-table td.hl { font: 700 17px 'Rajdhani', sans-serif; color: #7ee8ff; }
+#unofficial .r-table tr.gold td { background: linear-gradient(90deg, rgba(251,191,36,.16), transparent); }
+#unofficial .r-table tr.silver td { background: linear-gradient(90deg, rgba(180,195,230,.12), transparent); }
+#unofficial .r-table tr.bronze td { background: linear-gradient(90deg, rgba(205,127,50,.14), transparent); }
+#unofficial .r-table .pos { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 9px; font: 700 13px 'Rajdhani', sans-serif; background: rgba(255,255,255,.07); color: #cfe6ff; }
+#unofficial .r-table .pos.cl { background: linear-gradient(135deg, #22c55e, #4ade80); color: #052e16; }
+
+/* JCH guruhlari */
+#unofficial .r-groups { gap: 14px; }
+#unofficial .r-gh { font: 700 15px 'Rajdhani', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #9fdcff; margin: 2px 4px 8px; }
+
+/* O'yin kartalari */
+#unofficial .gm-row, #unofficial .ut-m { border-radius: 18px; padding: 12px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.09); }
+#unofficial .gm-btn { border-radius: 14px; font: 700 14px 'Rajdhani', sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: 11px 14px; }
+#unofficial .gm-btn.ok { background: linear-gradient(90deg, #22c55e, #4ade80); color: #052e16; }
+#unofficial .gm-btn.bad { background: linear-gradient(90deg, #ef4444, #f87171); }
+#unofficial .gm-btn.ghost { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.14); color: #d9ecff; }
+#unofficial .gm-note, #unofficial .empty { color: rgba(214,228,255,.6); }
+
+/* Bo'limlar sarlavhasi */
+#unofficial .g-label span { font: 700 14px 'Rajdhani', sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #9fdcff; }
+#unofficial .g-card { border-radius: 22px; }
+
+/* Qizil belgilar: o'qilmagan xabar va tasdiq kutayotgan o'yinlar */
+.nav-badge, .mc-badge, .gm-badge {
+  background: linear-gradient(180deg, #ff4d5e, #e11d48) !important; color: #fff !important;
+  box-shadow: 0 0 0 2px rgba(7,20,32,.9), 0 4px 10px -2px rgba(225,29,72,.7) !important;
+  font: 700 11px/1 'Rajdhani', sans-serif !important; min-width: 18px; height: 18px; padding: 0 5px;
+  border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-style: normal;
+}
+
+/* Registratsiya: auksiondagi klublar (yopiq emas, auksion belgisi bilan) */
+.club.auc { border: 1px dashed #f59e0b !important; background: linear-gradient(135deg, rgba(245,158,11,.14), rgba(245,158,11,.04)) !important; opacity: 1 !important; }
+.club.auc small.auc-tag { display: block; font: 700 11px 'Rajdhani', sans-serif; color: #fbbf24; letter-spacing: .04em; }
+.auc-note { font-size: 12px; opacity: .8; margin: 10px 4px 0; }
+
+/* Taklif kiritish oynasi: to'q ko'k, shaffof fon */
+#bidModal.modal { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(3,8,20,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+#bidModal .modal-box { width: 100%; max-width: 360px; box-sizing: border-box; padding: 20px; border-radius: 22px; background: linear-gradient(160deg, #0f2148, #14113a); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 60px -20px rgba(0,0,0,.7); color: #eaf3ff; }
+#bidModal h3 { font: 700 20px/1.2 'Rajdhani', sans-serif; letter-spacing: .02em; margin: 0 0 6px; color: #f5faff; }
+#bidModal label { display: block; font: 600 12px 'Rajdhani', sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #9fdcff; margin: 14px 0 6px; }
+#bidModal input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); background: rgba(4,10,28,.7); color: #f2f7ff; font: 600 18px 'Rajdhani', sans-serif; outline: none; }
+#bidModal input:focus { border-color: #3fd8ff; box-shadow: 0 0 0 3px rgba(63,216,255,.18); }
+#bidModal .ad-hint { color: rgba(214,228,255,.72); font-size: 13px; margin: 0; }
+#bidModal .modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+#bidModal .modal-btns button { flex: 1; padding: 12px; border-radius: 14px; border: 0; font: 700 15px 'Rajdhani', sans-serif; letter-spacing: .04em; cursor: pointer; }
+#bidModal .mb-no { background: rgba(255,255,255,.07); color: #d9ecff; border: 1px solid rgba(255,255,255,.16) !important; }
+#bidModal .mb-ok { background: linear-gradient(90deg, #3fd8ff, #8b5cf6); color: #071420; box-shadow: 0 10px 24px -12px rgba(63,216,255,.8); }
+
+/* Majburiy obuna oynasi */
+#subGate { position: fixed; inset: 0; z-index: 99999; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(3,8,20,.86); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+#subGate .sg-box { width: 100%; max-width: 360px; box-sizing: border-box; padding: 22px; border-radius: 24px; background: linear-gradient(160deg, #0f2148, #14113a); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 24px 60px -20px rgba(0,0,0,.7); color: #eaf3ff; text-align: center; }
+#subGate h3 { font: 700 20px/1.25 'Rajdhani', sans-serif; margin: 0 0 14px; color: #f5faff; }
+#subGate .sg-list { display: grid; gap: 10px; margin-bottom: 16px; }
+#subGate .sg-ch { display: block; padding: 12px 14px; border-radius: 14px; text-decoration: none; font: 600 15px 'Rajdhani', sans-serif; color: #d9ecff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.14); }
+#subGate .sg-ch.ok { border-color: rgba(74,222,128,.6); color: #bbf7d0; }
+#subGate .sg-go { width: 100%; padding: 13px; border-radius: 14px; border: 0; font: 700 16px 'Rajdhani', sans-serif; letter-spacing: .04em; color: #071420; background: linear-gradient(90deg, #3fd8ff, #8b5cf6); cursor: pointer; }
+#subGate .sg-no { color: #fca5a5; font-size: 13px; min-height: 18px; margin: 10px 0 0; }
