@@ -316,8 +316,13 @@ async function recalc(leagueId) {
   await Registration.bulkWrite(regs.map((r) => ({ updateOne: { filter: { _id: r._id }, update: { $set: st.get(r.telegramId) || zero } } })));
 }
 
-// Qura: ishtirokchilarni aralashtirib, o'yinlar jadvalini tuzadi
+// ——— Faqat Chempionlar ligasi rejimi: ligalar, kuboklar, norasmiy turnirlar va kanal obunasi o'chirilgan ———
+const UCL_ONLY = true;
+const LEAGUES_LOCKED = true;
+
+// ——— Ligalar qura: UCL_ONLY yoki LEAGUES_LOCKED bo'lsa umuman ishlamaydi ———
 async function performDraw(leagueId, rounds, roundDays) {
+  if (UCL_ONLY || LEAGUES_LOCKED) return { error: 'locked' };
   let lock;
   try {
     lock = await LeagueConfig.findOneAndUpdate({ season, league: leagueId, drawnAt: null }, { $set: { drawnAt: new Date(), roundsLocked: true, openRounds: [], rounds: rounds === 1 ? 1 : 2, ...(DL.clampDays(roundDays) ? { roundDays: DL.clampDays(roundDays) } : {}) } }, { upsert: true, new: true });
@@ -335,12 +340,12 @@ async function performDraw(leagueId, rounds, roundDays) {
 }
 
 // Barcha ligalar: o'yinchilar soni, band klublar va foydalanuvchining o'z ro'yxati (bitta so'rovda)
-// ——— Majburiy obuna: SUB_CHANNELS=@kanal1,@kanal2 (bot kanallarda admin bo'lishi kerak) ———
+// ——— Majburiy obuna: UCL_ONLY rejimida o'chirilgan (o'rniga UCL_GROUP_ID guruh a'zoligi ishlaydi) ———
 const SUB_CHANNELS = (process.env.SUB_CHANNELS || '').split(',').map((x) => x.trim()).filter(Boolean);
 const subCache = new Map();   // userId -> { res, at } (30 soniya)
 const SUB_EXEMPT = ['/api/sub/status', '/api/sub/check', '/api/me'];
 async function checkSubs(userId) {
-  if (!SUB_CHANNELS.length) return { ok: true, channels: [] };
+  if (UCL_ONLY || !SUB_CHANNELS.length) return { ok: true, channels: [] };
   const hit = subCache.get(userId);
   if (hit && Date.now() - hit.at < 30000) return hit.res;
   const channels = await Promise.all(SUB_CHANNELS.map(async (ch) => {
@@ -357,7 +362,7 @@ async function checkSubs(userId) {
 }
 // Har bir API so'rovi: obuna bo'lmagan foydalanuvchiga 403 'subscribe'
 app.use('/api', async (req, res, next) => {
-  if (!SUB_CHANNELS.length || SUB_EXEMPT.includes(req.originalUrl.split('?')[0])) return next();
+  if (UCL_ONLY || !SUB_CHANNELS.length || SUB_EXEMPT.includes(req.originalUrl.split('?')[0])) return next();
   const u = tgUser(req);
   if (!u || ADMINS.includes(u.id)) return next();   // admin va noma'lum so'rovlar
   try {
@@ -380,8 +385,27 @@ app.post('/api/sub/check', ah(async (req, res) => {
   res.json({ ok: r.ok, channels: r.channels });
 }));
 
-// Ligalar bo'limi vaqtincha QULFLANGAN. Ochish: LEAGUES_LOCKED ni false qiling. Adminlar sinash uchun kira oladi.
-const LEAGUES_LOCKED = true;
+// ——— Chempionlar ligasi guruhi: faqat shu guruh a'zolari uchun ishlaydi (bot guruhda admin bo'lishi kerak) ———
+const UCL_GROUP_ID = (process.env.UCL_GROUP_ID || '').trim();
+const UCL_GROUP_URL = (process.env.UCL_GROUP_URL || '').trim();
+const uclGroupCache = new Map();   // userId -> { res, at }
+async function checkUclGroup(userId, fresh = false) {
+  if (!UCL_GROUP_ID) return { ok: true, required: false, url: UCL_GROUP_URL };
+  if (ADMINS.includes(Number(userId))) return { ok: true, required: true, url: UCL_GROUP_URL };
+  const hit = uclGroupCache.get(userId);
+  if (!fresh && hit && Date.now() - hit.at < (hit.res.ok ? 30000 : 5000)) return hit.res;
+  let ok = false;
+  try {
+    const m = await bot.telegram.getChatMember(UCL_GROUP_ID, userId);
+    ok = ['member', 'administrator', 'creator'].includes(m.status) || (m.status === 'restricted' && m.is_member);
+  } catch (e) {
+    console.error('UCL guruh a\'zoligi tekshiruvi:', UCL_GROUP_ID, e.message);
+    ok = false;
+  }
+  const res = { ok, required: true, url: UCL_GROUP_URL };
+  uclGroupCache.set(userId, { res, at: Date.now() });
+  return res;
+}
 
 app.get('/api/leagues', ah(async (req, res) => {
   const u = tgUser(req);
@@ -1925,14 +1949,15 @@ const ut = require('./unofficial')(app, { tgUser, ah, bot, User, ADMINS, Markup,
 registerSeasonRoutes(app, { tgUser, adminIds: ADMINS });
 registerAdminExtra(app, { adminOnly, ah, bot, season, EFL, Markup, MINI_APP_URL });
 const cupApi = require('./lib/cup-api')(app, { tgUser, ah, adminOnly, season, notifyAdmins });
-require('./lib/ucl').mount(app, { tgUser, ah, adminOnly, season, alert });   // Chempionlar ligasi (UCL)
+const ucl = require('./lib/ucl').mount(app, { tgUser, ah, adminOnly, season, alert, bot, checkGroup: checkUclGroup, groupId: UCL_GROUP_ID });   // Chempionlar ligasi (UCL)
 const deadlines = mountDeadlines({ Match, Cup, ChatMessage, LeagueConfig, season, EFL, notify, whoIs, recalc, notifyAdmins });
 
-// ——— Mavsum starti: PL + Championship + FA Cup + Community Shield birga ———
+// ——— Mavsum starti: UCL_ONLY rejimida o'chirilgan ———
 const AUTO_CUPS = ['fa-cup', 'community-shield', 'copa-del-rey', 'supercopa'];
 let openedFor = null;
 
 async function ensureSeasonOpened(cal) {
+  if (UCL_ONLY || LEAGUES_LOCKED) return;
   if (cal.phase !== 'live' && cal.phase !== 'finished') return;
   if (openedFor === cal.number) return;
   try {
@@ -1987,25 +2012,35 @@ async function backfillMatchNo() {
     process.exit(1);                    // hosting jarayonni qayta ishga tushiradi
   }
   app.listen(process.env.PORT || 3000, () => console.log('Mini app serveri ishga tushdi'));
-  await backfillMatchNo().catch((e) => alert('matchNo backfill', e));
-  startSeasonWatcher();
-  // Har daqiqada: vaqti kelgan quralarni avtomatik o'tkazadi
+  if (!UCL_ONLY) {
+    await backfillMatchNo().catch((e) => alert('matchNo backfill', e));
+    startSeasonWatcher();
+  } else {
+    console.log('🏆 UCL_ONLY rejimi faol — ligalar, kuboklar va eski qura xabarlari to\'xtatildi');
+    if (!UCL_GROUP_ID) console.warn('⚠️ UCL_GROUP_ID .env da ko\'rsatilmagan — guruh a\'zoligi tekshiruvi vaqtincha o\'chiq');
+  }
+  // Har daqiqada: faqat UCL turlarini ochadi/yopadi (UCL_ONLY = false bo'lganda ligalar ham ishlaydi)
   let schedulerBusy = false;   // oldingi tsikl tugamaguncha yangisi boshlanmaydi
   setInterval(async () => {
     if (schedulerBusy) return;
     schedulerBusy = true;
     try {
-      const due = await LeagueConfig.find({ season, drawnAt: null, drawAt: { $ne: null, $lte: new Date() } }).lean();
-      for (const c of due) {
-        const r = await performDraw(c.league, c.rounds);
-        const name = EFL.byId[c.league]?.name || c.league;
-        if (r.ok) notifyAdmins(`🎲 ${name}: qura avtomatik o'tkazildi (${r.matches} ta o'yin).`);
-        else { await LeagueConfig.updateOne({ _id: c._id }, { $set: { drawAt: null } }); notifyAdmins(`⚠️ ${name}: qura o'tkazilmadi (${r.error === 'few' ? 'kamida 2 ishtirokchi kerak' : r.error}). Vaqtni qayta belgilang.`); }
+      await ucl.tick().catch((e) => console.error('UCL rejalashtiruvchisi:', e));
+      if (!UCL_ONLY && !LEAGUES_LOCKED) {
+        const due = await LeagueConfig.find({ season, drawnAt: null, drawAt: { $ne: null, $lte: new Date() } }).lean();
+        for (const c of due) {
+          const r = await performDraw(c.league, c.rounds);
+          const name = EFL.byId[c.league]?.name || c.league;
+          if (r.ok) notifyAdmins(`🎲 ${name}: qura avtomatik o'tkazildi (${r.matches} ta o'yin).`);
+          else { await LeagueConfig.updateOne({ _id: c._id }, { $set: { drawAt: null } }); notifyAdmins(`⚠️ ${name}: qura o'tkazilmadi (${r.error === 'few' ? 'kamida 2 ishtirokchi kerak' : r.error}). Vaqtni qayta belgilang.`); }
+        }
+        await cupApi.runDue(); // FA Cup quralari
+        await deadlines.tick(); // tur boshlandi / dedlayn eslatmalari / avto-yutuq
       }
-      await ut.runDue(); // norasmiy turnirlar quralari
-      await cupApi.runDue(); // FA Cup quralari
-      await deadlines.tick(); // tur boshlandi / dedlayn eslatmalari / avto-yutuq
-      await ut.remind().catch((e) => console.error('Turnir eslatmalari:', e)); // norasmiy turnirlar: dedlayn eslatmasi
+      if (!UCL_ONLY && !UT_LOCKED) {
+        await ut.runDue(); // norasmiy turnirlar quralari
+        await ut.remind().catch((e) => console.error('Turnir eslatmalari:', e)); // norasmiy turnirlar: dedlayn eslatmasi
+      }
     } catch (e) { console.error('Qura rejalashtiruvchisi:', e); }
     finally { schedulerBusy = false; }
   }, 60 * 1000);

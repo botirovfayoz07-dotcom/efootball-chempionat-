@@ -8,6 +8,7 @@
 
   window.AppBg.restore();   // oxirgi yoqilgan fon darrov ko'rinadi
   const SUPPORTED = ['uz', 'en', 'ru'];
+  const OFFICIAL_LOCKED = true;  // Bosh sahifadagi katta "Rasmiy turnirlar / Ligalar" kartasi qulflangan
   const LEAGUES_LOCKED = true;   // Ligalar bo'limi vaqtincha qulflangan
   const $ = (s) => document.querySelector(s);
 
@@ -39,10 +40,10 @@
   // Marshrut: '' (bosh sahifa) | #rules | #rules/<bo'lim>
   function route() {
     const parts = location.hash.slice(1).split('/');
-    if (parts[0] === 'league' && LEAGUES_LOCKED) {
+    if ((parts[0] === 'official' && OFFICIAL_LOCKED) || (parts[0] === 'league' && LEAGUES_LOCKED)) {
       toast(window.I18N[lang].leaguesLocked);
-      history.replaceState(null, '', location.pathname + location.search + '#official');
-      parts[0] = 'official';
+      history.replaceState(null, '', location.pathname + location.search);
+      parts[0] = '';
     }
     const inGuide = parts[0] === 'rules', inOfficial = parts[0] === 'official', inLeague = parts[0] === 'league', inAdmin = parts[0] === 'admin', inUn = parts[0] === 'unofficial', inUcl = parts[0] === 'ucl';
     document.querySelector('.topbar').hidden = inGuide || inAdmin;
@@ -101,7 +102,7 @@
   function openSection(name) {
     tg?.HapticFeedback?.impactOccurred('light');
     if (name === 'rules') { location.hash = '#rules'; return; }
-    if (name === 'official') { location.hash = '#official'; return; }
+    if (name === 'official') { if (OFFICIAL_LOCKED) { toast(window.I18N[lang].leaguesLocked); return; } location.hash = '#official'; return; }
     if (name === 'admin') { location.hash = '#admin'; return; }
     if (name === 'ucl' || name === 'private') { window.UT_MODE = null; location.hash = '#ucl'; return; }   // Chempionlar ligasi: bosh sahifadagi asosiy bo'lim
     // TODO: har bir bo'lim sahifasi keyingi qismlarda qo'shiladi

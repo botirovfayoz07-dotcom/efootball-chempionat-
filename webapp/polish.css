@@ -260,6 +260,15 @@ main.page .carousel > .card { flex: none; width: 100%; min-height: 168px; }
 /* ===== Bosh sahifa: Chempionlar ligasi kartasi va qulflangan Ligalar ===== */
 .card-ucl { --img: url('cards/modes/cl.jpg'); border-color: rgba(80, 155, 255, .52); box-shadow: 0 28px 64px -30px rgba(0, 0, 0, .95), 0 0 46px -12px rgba(45, 115, 255, .5), inset 0 1px 0 rgba(255, 255, 255, .34); }
 
+.card.is-locked { cursor: not-allowed; }
+.card.is-locked > .ico, .card.is-locked > h2, .card.is-locked > p { opacity: .42; filter: grayscale(.6); }
+.card-lock { position: absolute !important; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border-radius: inherit; background: radial-gradient(circle at center, rgba(7, 10, 20, .38), rgba(7, 10, 20, .78)); pointer-events: none; backdrop-filter: blur(2px); }
+.card-lock-ico { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; font-size: 26px;
+  background: rgba(12, 18, 36, .82); border: 1.5px solid rgba(255, 255, 255, .28); box-shadow: 0 12px 30px rgba(0, 0, 0, .55); }
+.card-lock small { font: 700 13px/1 'Rajdhani', sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #fff;
+  padding: 6px 14px; border-radius: 999px; background: rgba(12, 18, 36, .86); border: 1px solid rgba(255, 255, 255, .22); }
+
 .rb.is-locked .rb-in img { filter: grayscale(.65) brightness(.42); }
 .rb.is-locked { opacity: .88; }
 .rb-lock { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
@@ -353,6 +362,36 @@ main.page .carousel > .card { flex: none; width: 100%; min-height: 168px; }
 .uc-reg-item-txt b { font: 600 14px/1.2 'Rajdhani', sans-serif; display: flex; align-items: center; gap: 6px; }
 .uc-reg-item-txt b i { font-style: normal; font-size: 10px; padding: 2px 6px; border-radius: 999px; background: rgba(63,216,255,.22); color: #7ee8ff; }
 .uc-reg-item-txt small { font-size: 11px; color: rgba(186,214,255,.7); }
+
+/* Guruh a'zoligi tekshiruvi, turlar jadvali va Play-in zonasi */
+.uc-grp-sub { margin: 8px 0 0; font-size: 13px; color: rgba(214,228,255,.8); line-height: 1.4; }
+.uc-grp-card { margin-top: 16px; padding: 22px 18px; border-radius: 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px;
+  background: rgba(14,24,48,.82); border: 1px solid rgba(63,216,255,.28); }
+.uc-grp-ico { font-size: 40px; line-height: 1; }
+.uc-grp-card p { margin: 0; font-size: 14px; color: rgba(226,238,255,.84); line-height: 1.45; }
+.uc-grp-open { display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 12px 16px; border-radius: 14px; text-decoration: none;
+  background: rgba(63,216,255,.16); border: 1px solid rgba(63,216,255,.45); color: #9fdcff; font: 700 14px/1 'Rajdhani', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+.uc-grp-msg { font-size: 12px; color: #fca5a5; }
+
+.uc-sched { display: grid; gap: 8px; }
+.uc-sched-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); }
+.uc-sched-row.open { border-color: rgba(74,222,128,.45); background: rgba(74,222,128,.08); }
+.uc-sched-row.closed { opacity: .65; }
+.uc-sched-l { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.uc-sched-l b { font: 700 14px/1.15 'Rajdhani', sans-serif; }
+.uc-sched-l small { font-size: 11px; color: rgba(186,214,255,.76); }
+.uc-rst { font: 700 11px/1 'Rajdhani', sans-serif; padding: 5px 9px; border-radius: 999px; white-space: nowrap; background: rgba(255,255,255,.08); }
+.uc-rst.open { background: rgba(74,222,128,.2); color: #86efac; }
+.uc-rst.closed { background: rgba(148,163,184,.18); color: #cbd5e1; }
+.uc-rst.upcoming { background: rgba(251,191,36,.18); color: #fde68a; }
+.uc-rst-in.open { color: #86efac; font-weight: 700; }
+.uc-rst-in.closed { color: #94a3b8; }
+.uc-rst-in.upcoming { color: #fde68a; }
+
+.uc-table tr.pi { background: linear-gradient(90deg, rgba(251,191,36,.15), transparent 72%); }
+.uc-table tr.pi td.pos { color: #fbbf24; opacity: 1; font-weight: 700; }
+.uc-legend.pi i { background: rgba(251,191,36,.65); }
 
 /* Norasmiy turnir: format tugmalari (Liga / UCL) */
 .ut-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
