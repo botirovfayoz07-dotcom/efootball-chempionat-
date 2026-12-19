@@ -159,3 +159,18 @@ Do'kon → Coins → paket → **Payme orqali to'lash** yoki **Click orqali to'l
 - `scripts/` — yordamchi/test skriptlar (ishlab chiqarishda kerak emas).
 - Ko'p instansli deploy polling bilan ishlamaydi (Telegram 409). Bitta instans ishlating yoki webhook'ga o'ting.
 - Auksion pullari: bid, qaytarish va bekor qilish `CoinLog` ga yoziladi. Auksion yakunida sotuvchiga coin berilmaydi (qaror kerak).
+
+
+---
+
+## Joriy holat: Chempionlar Ligasi (UCL_ONLY rejimi)
+
+- **Faol bo'lim:** Bosh sahifadagi **Rasmiy turnirlar / Ligalar** kartasi qulflangan (`OFFICIAL_LOCKED = true`, `LEAGUES_LOCKED = true`, `UCL_ONLY = true`), faqat **Chempionlar Ligasi (`#ucl`)** ochiq.
+- **Guruh a'zoligi tekshiruvi:** `SUB_CHANNELS` o'rniga `.env` dagi `UCL_GROUP_ID` va `UCL_GROUP_URL` ishlaydi (bot guruhda admin bo'lishi kerak).
+- **Registratsiya:** Cheklanmagan ishtirokchilar soni; faqat Yevropa davlatlari (`Angliya`, `Ispaniya`, `Italiya`, `Germaniya`, `Fransiya`) ligalari va klub logotiplari.
+- **Format va jadval:** Admin `gamesPerPlayer`, `directAdvance`, `playoffAdvance` (play-in), `knockoutLegs` (`1` yoki `2`), `startAt` (Toshkent) va `roundDays` ni belgilaydi.
+- **Avtomatika:** Har daqiqalik `ucl.tick()` 3 soatlik eslatma, tur yopilish xulosasi, yangi tur ochilishi va **2-turdan boshlab** markaziy uchrashuv poster/HTML postini yuboradi.
+- **Hisob va nazorat:** O'yinchilar majburiy skrinshot bilan hisob kiritadi, tasdiqlaydi yoki e'tiroz bildiradi; **6+ gol (`FX.isBig`)** admin tasdig'ini kutadi.
+- **UCL kubok rasmi:** `webapp/cards/kubok/ucl.png` (yoki `ucl.jpg` / `ucl.webp`) yuklansa hero bannerda, ro'yxatdan o'tgandan keyingi klub kartasida, chempion bannerida va profil kolleksiyasida avtomatik chiqadi (topilmasa `cards/modes/cl.jpg` ishlatiladi).
+- **Poster rasmi (ixtiyoriy):** `npm install sharp` o'rnatilsa markaziy uchrashuv guruhga PNG rasm bo'lib yuboriladi.
+- **Webhook (409 Conflict ni oldini olish):** Hosting `.env` da `USE_WEBHOOK=1` (HTTPS `MINI_APP_URL` bilan).

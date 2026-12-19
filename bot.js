@@ -820,6 +820,13 @@ app.post('/api/admin/club/assign', coreOnly, ah(async (req, res) => {
   if (!reg.vacant && (await Match.exists({ season, league, status: { $ne: 'cancelled' }, $or: [{ home: reg.telegramId }, { away: reg.telegramId }] }))) return res.status(409).json({ error: 'hasGames' });
   await refundActiveBid(reg, 'klub egasi o\'zgardi');   // faol auksion taklifi qaytariladi
   await Registration.updateOne({ _id: reg._id }, { $set: { telegramId: tid, vacant: false, pts: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0 }, $unset: { auction: 1 } });
+  if (!reg.vacant && reg.telegramId > 0) {
+    say(reg.telegramId, {
+      uz: `ℹ️ ${EFL.clubName(league, club)} klubi boshqa o'yinchiga o'tkazildi.`,
+      en: `ℹ️ ${EFL.clubName(league, club)} was reassigned to another player.`,
+      ru: `ℹ️ Клуб ${EFL.clubName(league, club)} передан другому игроку.`,
+    }, 'me').catch(() => {});
+  }
   await require('./lib/audit').audit((tgUser(req)?.id ?? 0), 'club.assign', `${league}|${club}`, { user: tid });
   res.json({ ok: true });
 }));
@@ -860,20 +867,49 @@ app.post('/api/admin/generals/remove', adminOnly, ah(async (req, res) => {
 
 app.post('/api/admin/auction/finalize', coreOnly, ah(async (req, res) => {
   const lots = await Registration.find({ season, 'auction.bidder': { $exists: true }, 'auction.currentBid': { $gt: 0 } }).lean();
-  let done = 0;
+  let done = 0, skipped = 0;
   for (const lot of lots) {
-    const bidder = lot.auction.bidder, bid = lot.auction.currentBid;
+    const bidder = lot.auction.bidder, bid = lot.auction.currentBid, seller = lot.telegramId;
     if (!bidder || !bid) continue;
+    // G'olibda boshqa klub bo'lsa (unique season+telegramId to'qnashmasligi uchun), pulni qaytaramiz
+    if (bidder !== seller && await Registration.exists({ season, telegramId: bidder })) {
+      await refundBid(bidder, bid, lot._id, "g'olibda allaqachon klub mavjud");
+      await Registration.updateOne({ _id: lot._id }, { $unset: { 'auction.bidder': 1, 'auction.currentBid': 1, 'auction.bidAt': 1 } });
+      skipped++;
+      continue;
+    }
     // Shartli o'tkazish: lot shu paytgacha o'zgarmagan bo'lsa
     const ok = await Registration.findOneAndUpdate(
-      { season, telegramId: lot.telegramId, league: lot.league, club: lot.club, 'auction.bidder': bidder, 'auction.currentBid': bid },
+      { _id: lot._id, telegramId: seller, 'auction.bidder': bidder, 'auction.currentBid': bid },
       { $set: { telegramId: bidder, vacant: false }, $unset: { auction: 1 } },
       { new: true }
     );
-    if (ok) done++;
+    if (!ok) continue;
+    // Mavjud o'yinlarni yangi egasiga o'tkazamiz
+    await Promise.all([
+      Match.updateMany({ season, league: lot.league, home: seller }, { $set: { home: bidder } }),
+      Match.updateMany({ season, league: lot.league, away: seller }, { $set: { away: bidder } }),
+      Match.updateMany({ season, league: lot.league, reportedBy: seller }, { $set: { reportedBy: bidder } }),
+    ]);
+    // Sotuvchi haqiqiy user bo'lsa (bo'sh/vacant klub bo'lmasa) Coins o'tkazamiz
+    if (!lot.vacant && seller > 0) {
+      await User.updateOne({ telegramId: seller }, { $inc: { coins: bid } });
+      await logCoins(seller, bid, 'auction_sale', String(lot._id), null, `${lot.league}|${lot.club}`);
+      say(seller, {
+        uz: `💰 ${EFL.clubName(lot.league, lot.club)} klubi auksionda sotildi! Balansingizga +${bid} Coins qo'shildi.`,
+        en: `💰 ${EFL.clubName(lot.league, lot.club)} was sold at auction! +${bid} Coins added.`,
+        ru: `💰 Клуб ${EFL.clubName(lot.league, lot.club)} продан на аукционе! +${bid} Coins зачислено.`,
+      }, 'shop').catch(() => {});
+    }
+    say(bidder, {
+      uz: `🎉 Tabriklaymiz! ${EFL.clubName(lot.league, lot.club)} klubini auksionda yutib oldingiz.`,
+      en: `🎉 Congrats! You won ${EFL.clubName(lot.league, lot.club)} at auction.`,
+      ru: `🎉 Поздравляем! Вы выиграли клуб ${EFL.clubName(lot.league, lot.club)} на аукционе.`,
+    }, 'me').catch(() => {});
+    done++;
   }
-  await require('./lib/audit').audit((tgUser(req)?.id ?? 0), 'auction.finalize', season, { done });
-  res.json({ ok: true, done, finalized: done });
+  await require('./lib/audit').audit((tgUser(req)?.id ?? 0), 'auction.finalize', season, { done, skipped });
+  res.json({ ok: true, done, finalized: done, skipped });
 }));
 
 // Do'kon -> Auksion: hamma lotlar (yangilari birinchi)
@@ -1196,10 +1232,10 @@ app.post('/api/matches/:id/report', limits.chat, ah(async (req, res) => {
   if (!shot) return res.status(400).json({ error: 'needShot' });
   const isHome = m0.home === u.id;
   const [wa, wb] = await Promise.all([whoIs(m0.league, m0.home), whoIs(m0.league, m0.away)]);
-  // 4 golдан ko'p (5+) bo'lsa — admin tasdig'i kerak: adminga xabar. Oddiy natijada admin xabar olmaydi.
-  const high = Math.max(my, opp) > 4;
-  // Skrinshot natija kirituvchidan majburiy. Yuqori natija (5+ gol) — adminga tasdiqlash uchun xabar; oddiy — faqat arxivga.
-  const caption = `${high ? '⚠️ TASDIQLASH KERAK (5+ gol)' : '📸 Natija skrinshoti'} — ${EFL.trophyName(m0.league)}, ${m0.round}-tur\n${wa} — ${wb}\nHisob: ${isHome ? my : opp}:${isHome ? opp : my} (kiritdi: ${await whoIs(m0.league, u.id)})`;
+  // Katta hisob (FX.isBig / 6+ gol) — admin tasdig'i kerak (UCL va norasmiy turnirlar bilan bir xil standart)
+  const high = FX.isBig(my, opp);
+  // Skrinshot natija kirituvchidan majburiy. Katta natija (6+ gol) — adminga tasdiqlash uchun xabar; oddiy — faqat arxivga.
+  const caption = `${high ? `⚠️ TASDIQLASH KERAK (${FX.BIG_SCORE}+ gol)` : '📸 Natija skrinshoti'} — ${EFL.trophyName(m0.league)}, ${m0.round}-tur\n${wa} — ${wb}\nHisob: ${isHome ? my : opp}:${isHome ? opp : my} (kiritdi: ${await whoIs(m0.league, u.id)})`;
   const sentShot = high ? await sendToIds(ADMINS, caption, shot, false) : await archiveShot(caption, shot);
   if (!sentShot.ok) return res.status(502).json({ error: 'fail' });
   // Hisob kiritish mumkin: hali kiritilmagan, yoki o'zi kiritgan va raqib hali tasdiqlamagan (tuzatish)
@@ -1496,8 +1532,21 @@ app.get('/api/me', ah(async (req, res) => {
   // Ilova ochilganda ism/username/avatarni yangilab qo'yamiz va yoqilgan fonni qaytaramiz
   await touchUser(u);
   await migrateEq(u.id);
-  const me = await User.findOne({ telegramId: u.id }).lean();
-  res.json({ admin: ADMINS.includes(u.id) || !!(await LeagueHelper.exists({ telegramId: u.id })) || !!(await GeneralAdmin.exists({ telegramId: u.id })), bg: eqOf(me).pbg });
+  const [me, isHelper, isGen, grp] = await Promise.all([
+    User.findOne({ telegramId: u.id }).lean(),
+    LeagueHelper.exists({ telegramId: u.id }),
+    GeneralAdmin.exists({ telegramId: u.id }),
+    checkUclGroup(u.id),
+  ]);
+  res.json({
+    admin: ADMINS.includes(u.id) || !!isHelper || !!isGen,
+    bg: eqOf(me).pbg,
+    uclOnly: UCL_ONLY,
+    leaguesLocked: LEAGUES_LOCKED,
+    groupOk: grp.ok,
+    groupRequired: !!grp.required,
+    groupUrl: grp.url || '',
+  });
 }));
 
 // Ligalar: ishtirokchilar, qura vaqti/holati, o'yinlar soni
@@ -1965,7 +2014,7 @@ const cupApi = require('./lib/cup-api')(app, { tgUser, ah, adminOnly, season, no
 const ucl = require('./lib/ucl').mount(app, {
   tgUser, ah, adminOnly, season, alert, bot,
   checkGroup: checkUclGroup, groupId: UCL_GROUP_ID,
-  decodeImage, archiveShot, sendToAdmins, notifyAdmins,
+  decodeImage, archiveShot, sendToAdmins, notifyAdmins, limits,
 });   // Chempionlar ligasi (UCL)
 const deadlines = mountDeadlines({ Match, Cup, ChatMessage, LeagueConfig, season, EFL, notify, whoIs, recalc, notifyAdmins });
 
@@ -2067,10 +2116,17 @@ async function backfillMatchNo() {
     try {
       await ucl.tick().catch((e) => console.error('UCL rejalashtiruvchisi:', e));
       if (!UCL_ONLY && !LEAGUES_LOCKED) {
+        const nowMs = Date.now();
         const due = await LeagueConfig.find({ season, drawnAt: null, drawAt: { $ne: null, $lte: new Date() } }).lean();
         for (const c of due) {
-          const r = await performDraw(c.league, c.rounds);
           const name = EFL.byId[c.league]?.name || c.league;
+          // Eski (24 soatdan o'tgan) drawAt larni tasodifan ommaviy qura qilib yubormaslik uchun tozalaymiz
+          if (c.drawAt && (nowMs - new Date(c.drawAt).getTime()) > 24 * 3600 * 1000) {
+            await LeagueConfig.updateOne({ _id: c._id }, { $set: { drawAt: null } });
+            notifyAdmins(`⚠️ ${name}: eskirgan qura vaqti tozalandi. Kerak bo'lsa qayta belgilang.`);
+            continue;
+          }
+          const r = await performDraw(c.league, c.rounds);
           if (r.ok) notifyAdmins(`🎲 ${name}: qura avtomatik o'tkazildi (${r.matches} ta o'yin).`);
           else { await LeagueConfig.updateOne({ _id: c._id }, { $set: { drawAt: null } }); notifyAdmins(`⚠️ ${name}: qura o'tkazilmadi (${r.error === 'few' ? 'kamida 2 ishtirokchi kerak' : r.error}). Vaqtni qayta belgilang.`); }
         }

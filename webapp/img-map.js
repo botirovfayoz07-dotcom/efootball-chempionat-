@@ -214,7 +214,9 @@ window.EFL_IMG = {
     'ligue-1': 'ligue1.jpg', 'ligue-2': 'ligue2.jpg', 'coupe-de-france': 'coupa de france.jpg', 'trophee-des-champions': 'trophee des champions.jpg',
   };
   // Kubok rasmi: avval yuklangan kubok surati, so'ng cards/kubok/<id>.png, so'ng liga logotipi, oxirida 🏆
-  E.cupSrcs = (id) => [CUP_FILES[id] && 'cards/kubok/' + encodeURIComponent(CUP_FILES[id]), 'cards/kubok/' + id + '.png', I.cups[id] && 'cards/' + I.cups[id], I.leagues[id] && 'cards/' + I.leagues[id]].filter(Boolean);
+  const UCL_SRCS = ['cards/kubok/ucl.png', 'cards/kubok/ucl.jpg', 'cards/kubok/ucl.webp', 'cards/modes/cl.jpg'];
+  E.cupSrcs = (id) => (id === 'ucl' ? UCL_SRCS.slice() : [CUP_FILES[id] && 'cards/kubok/' + encodeURIComponent(CUP_FILES[id]), 'cards/kubok/' + id + '.png', I.cups[id] && 'cards/' + I.cups[id], I.leagues[id] && 'cards/' + I.leagues[id]].filter(Boolean));
+  E.uclTrophyHtml = (cls = 'uc-trophy-img') => `<img class="${cls}" src="${UCL_SRCS[0]}" data-f="${UCL_SRCS.slice(1).join('|')}" loading="lazy" alt="UEFA Champions League" onerror="var f=(this.dataset.f||'').split('|').filter(Boolean);if(f.length){this.dataset.f=f.slice(1).join('|');this.src=f[0];}else{this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls}-fb',textContent:'🏆'}))}">`;
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   // Klub logotipi (rasm bo'lmasa klub nomining bosh harfi)
   E.crest = (lg, id, name, cls = 'crest') => `<span class="${cls}"><img src="${esc(E.clubSrc(lg, id))}" loading="lazy" alt="" data-i="${esc(String(name || '?')[0])}" onerror="this.replaceWith(Object.assign(document.createElement('b'),{textContent:this.dataset.i}))"></span>`;

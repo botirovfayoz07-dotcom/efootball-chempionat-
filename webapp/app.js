@@ -129,9 +129,19 @@
 
   // ?open=games — o'yin hisobi xabaridagi tugma (Profil → Mening o'yinlarim); ?open=admin — /admin tugmasi
   const openParam = new URLSearchParams(location.search).get('open');
-  if (openParam === 'games' && !location.hash) { window.LeagueView.preset('profile'); history.replaceState(null, '', '#league'); }
-  if (openParam === 'support' && !location.hash) { window.LeagueView.preset('support'); history.replaceState(null, '', '#league'); }
-  if (openParam && openParam.startsWith('chat/') && !location.hash) { window.LeagueView.preset('chat', openParam.slice(5)); history.replaceState(null, '', '#league'); }
+  if (openParam === 'ucl' && !location.hash) history.replaceState(null, '', '#ucl');
+  if (openParam === 'games' && !location.hash) {
+    if (LEAGUES_LOCKED || OFFICIAL_LOCKED) history.replaceState(null, '', '#ucl');
+    else { window.LeagueView.preset('profile'); history.replaceState(null, '', '#league'); }
+  }
+  if (openParam === 'support' && !location.hash) {
+    if (LEAGUES_LOCKED || OFFICIAL_LOCKED) history.replaceState(null, '', '#rules');
+    else { window.LeagueView.preset('support'); history.replaceState(null, '', '#league'); }
+  }
+  if (openParam && openParam.startsWith('chat/') && !location.hash) {
+    if (LEAGUES_LOCKED || OFFICIAL_LOCKED) history.replaceState(null, '', '#ucl');
+    else { window.LeagueView.preset('chat', openParam.slice(5)); history.replaceState(null, '', '#league'); }
+  }
   if (openParam === 'admin' && !location.hash) history.replaceState(null, '', '#admin');
   // ?open=ut/<id> — turnirni ochish; ?open=join/<KOD> — taklif kodi bo'yicha turnirga qo'shilish
   if (openParam && !location.hash) {
@@ -140,15 +150,24 @@
     if (k === 'join' && v) history.replaceState(null, '', '#unofficial/code/' + v);
   }
 
-  // Admin tugmasi faqat adminlarga ko'rinadi (yoki localhost/test rejimida)
-  const isLocalOrTest = location.hostname === 'localhost' || location.hostname === '127.0.0.1' || new URLSearchParams(location.search).get('admin') === '1';
-  if (isLocalOrTest) {
+  // Admin tugmasi faqat adminlarga ko'rinadi (lokal dev dan tashqari URL param bilan ochilmaydi)
+  const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+  if (isLocal) {
     window.IS_STAFF = true;
     const ab = $('#adminBtn');
     if (ab) ab.hidden = false;
   }
   if (tg?.initData) setInterval(() => fetch('/api/me', { headers: { 'x-init-data': tg.initData } }).catch(() => {}), 60000);
-  if (tg?.initData) fetch('/api/me', { headers: { 'x-init-data': tg.initData } }).then((r) => r.json()).then((d) => { window.IS_STAFF = !!d.admin; window.dispatchEvent(new Event('staffready')); const ab = $('#adminBtn'); if (ab && d.admin) ab.hidden = false; if ('bg' in d) window.AppBg.setOwn(d.bg); }).catch(() => {});
+  let uclOnlyMode = true;
+  if (tg?.initData) fetch('/api/me', { headers: { 'x-init-data': tg.initData } }).then((r) => r.json()).then((d) => {
+    window.IS_STAFF = !!d.admin;
+    window.dispatchEvent(new Event('staffready'));
+    const ab = $('#adminBtn');
+    if (ab && d.admin) ab.hidden = false;
+    if ('bg' in d) window.AppBg.setOwn(d.bg);
+    if (typeof d.uclOnly === 'boolean') uclOnlyMode = d.uclOnly;
+    if (!uclOnlyMode) checkSub();
+  }).catch(() => {});
 
   // ——— Majburiy obuna: har ochilishda tekshiriladi ———
   let subShown = false;
@@ -169,11 +188,11 @@
     });
   };
   const checkSub = async () => {
+    if (uclOnlyMode) return;
     const r = await fetch('/api/sub/status', { headers: { 'x-init-data': window.Telegram?.WebApp?.initData || '' } }).then((x) => x.json()).catch(() => ({}));
     if (r && r.ok === false && r.channels) showSubGate(r.channels);
   };
-  checkSub();
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkSub(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !uclOnlyMode) checkSub(); });
 
   applyLang(lang);
 

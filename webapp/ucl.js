@@ -163,6 +163,7 @@ window.UclView = (() => {
     if (!src) return '';
     return `<img class="${cls}" src="${esc(src)}" loading="lazy" alt="${esc(name || '')}" onerror="this.style.display='none'">`;
   };
+  const trophyImg = (cls = 'uc-trophy-img') => (EFL?.uclTrophyHtml ? EFL.uclTrophyHtml(cls) : `<span class="${cls}-fb">🏆</span>`);
   const scoreTxt = (a, b) => (a == null || b == null ? '–' : `${a} : ${b}`);
   const stageLbl = (st) => (L().stage[st] || st);
   const takenSet = (d) => new Set((d?.taken || []).map((x) => `${x.league}/${x.club}`));
@@ -192,10 +193,13 @@ window.UclView = (() => {
       if (d.knockoutLegs) chips.push(`<span class="uc-chip">${d.knockoutLegs === 2 ? esc(t.twoLegs) : esc(t.oneLeg)}</span>`);
       if (d.stage) chips.push(`<span class="uc-chip uc-chip-hot">${esc(stageLbl(d.stage))}</span>`);
     }
-    return `<div class="uc-hero">
-      <div class="uc-hero-top"><span class="uc-badge">${esc(t.title)}</span><span class="uc-season">${t.season} ${yr}/${String(yr + 1).slice(2)}</span></div>
-      <div class="uc-hero-title">${esc(t.title)}</div>
-      <div class="uc-chips">${chips.join('')}</div>
+    return `<div class="uc-hero uc-hero-with-trophy">
+      <div class="uc-hero-main">
+        <div class="uc-hero-top"><span class="uc-badge">${esc(t.title)}</span><span class="uc-season">${t.season} ${yr}/${String(yr + 1).slice(2)}</span></div>
+        <div class="uc-hero-title">${esc(t.title)}</div>
+        <div class="uc-chips">${chips.join('')}</div>
+      </div>
+      <div class="uc-hero-trophy">${trophyImg('uc-trophy-img')}</div>
     </div>`;
   }
 
@@ -254,7 +258,8 @@ window.UclView = (() => {
   function champion(d) {
     if (!d.champion || !d.championRef) return '';
     return `<div class="uc-champ">${crest(d.championRef, 'uc-crest uc-crest-lg')}
-      <div><small>🏆 ${esc(L().champion)}</small><b>${esc(d.championRef.club || d.champion)}</b></div></div>`;
+      <div style="flex:1;min-width:0;"><small>🏆 ${esc(L().champion)}</small><b>${esc(d.championRef.club || d.champion)}</b></div>
+      <div class="uc-champ-trophy">${trophyImg('uc-trophy-sm')}</div></div>`;
   }
 
   function scheduleHtml(d) {
@@ -351,10 +356,12 @@ window.UclView = (() => {
       <div class="uc-myreg-top"><span class="uc-myreg-lbl">${esc(t.myClub)}</span>
         ${ct ? `<span class="uc-myreg-ct">${ct.flag} ${esc(ct.name[lang] || ct.name.uz)}</span>` : ''}
       </div>
-      <div class="uc-myreg-body">${crest({ league: mr.league, clubId: mr.club, club: mr.clubName }, 'uc-crest uc-crest-lg')}
+      <div class="uc-myreg-body">
+        ${crest({ league: mr.league, clubId: mr.club, club: mr.clubName }, 'uc-crest uc-crest-lg')}
         <div class="uc-myreg-info"><b>${esc(mr.clubName)}</b>
           <span class="uc-myreg-lg">${leagueLogo(mr.league, mr.leagueName, 'uc-lg-mini')}<span>${esc(mr.leagueName)}</span></span>
         </div>
+        <div class="uc-myreg-trophy">${trophyImg('uc-trophy-reg')}</div>
       </div>
       <p class="uc-myreg-note">${esc(t.waitStart)}</p>
       <button class="uc-leave-btn" data-uact="leave" ${busy ? 'disabled' : ''}>${esc(t.changeClub)}</button>
