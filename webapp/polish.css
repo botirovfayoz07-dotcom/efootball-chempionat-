@@ -393,6 +393,66 @@ main.page .carousel > .card { flex: none; width: 100%; min-height: 168px; }
 .uc-table tr.pi td.pos { color: #fbbf24; opacity: 1; font-weight: 700; }
 .uc-legend.pi i { background: rgba(251,191,36,.65); }
 
+/* Markaziy uchrashuv kartasi, forma belgilari, hisob kiritish modali va 2-o'yinli setka */
+.uc-central { border-radius: 22px; padding: 14px 14px 12px; position: relative; overflow: hidden;
+  background: radial-gradient(120% 130% at 0% 0%, rgba(249,115,22,.22), transparent 55%),
+              radial-gradient(120% 130% at 100% 100%, rgba(139,92,246,.32), transparent 58%),
+              linear-gradient(135deg, #101b3d, #1c1340);
+  border: 1px solid rgba(251,191,36,.42); box-shadow: 0 18px 36px -22px rgba(249,115,22,.6); }
+.uc-central-tag { font: 700 11px/1 'Rajdhani', sans-serif; letter-spacing: .12em; text-transform: uppercase;
+  color: #fde68a; text-align: center; margin-bottom: 12px; }
+.uc-central-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.uc-cside { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.uc-cside b { font: 700 14px/1.15 'Rajdhani', sans-serif; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uc-cside small { font-size: 11px; color: rgba(214,228,255,.78); }
+.uc-central-vs { font: 800 22px/1 'Rajdhani', sans-serif; padding: 10px 12px; border-radius: 14px;
+  background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.14); color: #fde68a; }
+.uc-central-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.1);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; font-size: 12px; color: rgba(226,238,255,.88); }
+.uc-central-foot small { font-size: 11px; color: #9fdcff; }
+
+.uc-form { display: inline-flex; gap: 3px; align-items: center; justify-content: center; }
+.uc-form i { font-style: normal; display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4px;
+  font: 700 10px/1 'Rajdhani', sans-serif; color: #06121e; }
+.uc-form i.f-w { background: #4ade80; }
+.uc-form i.f-d { background: #fbbf24; }
+.uc-form i.f-l { background: #f87171; }
+
+.uc-match-st { margin-top: 8px; text-align: center; font-size: 11px; font-weight: 600; color: rgba(186,214,255,.76); }
+.uc-match-st.confirmed { color: #86efac; }
+.uc-match-st.pending { color: #fde68a; }
+.uc-match-st.disputed { color: #fca5a5; }
+.uc-match-acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.uc-mbtn { flex: 1; min-width: 96px; border: 1px solid rgba(255,255,255,.16); border-radius: 12px; padding: 9px 10px;
+  background: rgba(255,255,255,.06); color: #eef5ff; font: 700 13px/1 'Rajdhani', sans-serif; letter-spacing: .03em; cursor: pointer; }
+.uc-mbtn.pri { border-color: transparent; background: linear-gradient(90deg, #3fd8ff, #8b5cf6); color: #061322; }
+.uc-mbtn.ok { border-color: transparent; background: linear-gradient(90deg, #22c55e, #4ade80); color: #052e16; }
+.uc-mbtn.bad { border-color: rgba(248,113,113,.45); background: rgba(239,68,68,.18); color: #fecaca; }
+.uc-mbtn:disabled { opacity: .5; cursor: not-allowed; }
+.uc-ko-leg { font: 700 10px/1 'Rajdhani', sans-serif; text-transform: uppercase; letter-spacing: .08em;
+  padding: 4px 10px; background: rgba(255,255,255,.06); color: #9fdcff; }
+
+.uc-modal { position: fixed; inset: 0; z-index: 90; background: rgba(4,8,20,.78); backdrop-filter: blur(8px);
+  display: grid; place-items: center; padding: 16px; }
+.uc-modal-box { width: 100%; max-width: 380px; border-radius: 22px; padding: 18px 16px;
+  background: linear-gradient(155deg, #101b38, #19133a); border: 1px solid rgba(63,216,255,.35); color: #eef5ff;
+  box-shadow: 0 24px 60px rgba(0,0,0,.75); }
+.uc-modal-box h3 { margin: 0 0 10px; font: 700 20px/1.1 'Rajdhani', sans-serif; text-align: center; }
+.uc-modal-vs { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 12px; color: #cfe9ff; }
+.uc-modal-vs b { font: 800 13px 'Rajdhani', sans-serif; color: #fbbf24; }
+.uc-modal-scores { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 8px; margin-bottom: 12px; }
+.uc-modal-scores label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; text-align: center; color: rgba(214,228,255,.82); }
+.uc-modal-scores input { width: 100%; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2);
+  background: rgba(0,0,0,.3); color: #fff; font: 700 22px 'Rajdhani', sans-serif; text-align: center; }
+.uc-modal-scores > span { font: 700 22px 'Rajdhani', sans-serif; padding-bottom: 10px; }
+.uc-note-lbl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; margin-bottom: 10px; color: rgba(214,228,255,.82); }
+.uc-note-lbl textarea { width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #fff; padding: 8px 10px; font-family: inherit; }
+.uc-file-lbl { display: block; text-align: center; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  border: 1px dashed rgba(63,216,255,.5); background: rgba(63,216,255,.08); font: 600 13px 'Rajdhani', sans-serif; color: #9fdcff; }
+.uc-file-lbl input { display: none; }
+.uc-shot-info { text-align: center; font-size: 12px; color: #86efac; min-height: 18px; margin: 6px 0 10px; }
+.uc-modal-btns { display: flex; gap: 8px; }
+
 /* Norasmiy turnir: format tugmalari (Liga / UCL) */
 .ut-presets { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
 .ut-preset { flex: 1 1 140px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: inherit; font: 600 13px 'Rajdhani', sans-serif; letter-spacing: .04em; cursor: pointer; }

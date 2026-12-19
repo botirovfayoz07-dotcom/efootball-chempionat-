@@ -389,6 +389,8 @@ app.post('/api/sub/check', ah(async (req, res) => {
 const UCL_GROUP_ID = (process.env.UCL_GROUP_ID || '').trim();
 const UCL_GROUP_URL = (process.env.UCL_GROUP_URL || '').trim();
 const uclGroupCache = new Map();   // userId -> { res, at }
+const uclLeftWarned = new Set();   // guruhdan chiqib ketgani adminga xabar qilingan userlar
+const UclState = require('./models/UclState');
 async function checkUclGroup(userId, fresh = false) {
   if (!UCL_GROUP_ID) return { ok: true, required: false, url: UCL_GROUP_URL };
   if (ADMINS.includes(Number(userId))) return { ok: true, required: true, url: UCL_GROUP_URL };
@@ -401,6 +403,17 @@ async function checkUclGroup(userId, fresh = false) {
   } catch (e) {
     console.error('UCL guruh a\'zoligi tekshiruvi:', UCL_GROUP_ID, e.message);
     ok = false;
+  }
+  if (!ok && !uclLeftWarned.has(Number(userId))) {
+    try {
+      const active = await UclState.exists({ season, phase: { $in: ['league', 'playin', 'knockout'] }, participants: Number(userId) });
+      if (active) {
+        uclLeftWarned.add(Number(userId));
+        notifyAdmins(`⚠️ UCL o'yinchisi (${userId}) guruhdan chiqib ketgan! Admin panel → Chempionlar ligasi bo'limidan almashtirishingiz mumkin.`);
+      }
+    } catch (_) { /* ignore */ }
+  } else if (ok) {
+    uclLeftWarned.delete(Number(userId));
   }
   const res = { ok, required: true, url: UCL_GROUP_URL };
   uclGroupCache.set(userId, { res, at: Date.now() });
@@ -1949,7 +1962,11 @@ const ut = require('./unofficial')(app, { tgUser, ah, bot, User, ADMINS, Markup,
 registerSeasonRoutes(app, { tgUser, adminIds: ADMINS });
 registerAdminExtra(app, { adminOnly, ah, bot, season, EFL, Markup, MINI_APP_URL });
 const cupApi = require('./lib/cup-api')(app, { tgUser, ah, adminOnly, season, notifyAdmins });
-const ucl = require('./lib/ucl').mount(app, { tgUser, ah, adminOnly, season, alert, bot, checkGroup: checkUclGroup, groupId: UCL_GROUP_ID });   // Chempionlar ligasi (UCL)
+const ucl = require('./lib/ucl').mount(app, {
+  tgUser, ah, adminOnly, season, alert, bot,
+  checkGroup: checkUclGroup, groupId: UCL_GROUP_ID,
+  decodeImage, archiveShot, sendToAdmins, notifyAdmins,
+});   // Chempionlar ligasi (UCL)
 const deadlines = mountDeadlines({ Match, Cup, ChatMessage, LeagueConfig, season, EFL, notify, whoIs, recalc, notifyAdmins });
 
 // ——— Mavsum starti: UCL_ONLY rejimida o'chirilgan ———

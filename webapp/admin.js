@@ -36,7 +36,7 @@ window.AdminView = (() => {
   let aucAdm = { league: '', clubs: null };
   let cmgr = { league: '', clubs: null };   // klub boshqaruvi: odam qo'shish, bo'shatish, auksionga qo'yish   // admin: klubni auksionga qo'yish
   let uclData = null, uclSel = null;   // Chempionlar ligasi: holat va tanlangan ishtirokchilar
-  let uclForm = { gamesPerPlayer: 4, directAdvance: 4, playoffAdvance: 0, startAt: '2026-12-20T22:00', roundDays: 1 };
+  let uclForm = { gamesPerPlayer: 4, directAdvance: 4, playoffAdvance: 0, knockoutLegs: 1, startAt: '2026-12-20T22:00', roundDays: 1 };
 
   const fmtLocal = (d) => { const x = new Date(d), p = (n) => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
   const fmtShow = (d) => new Date(d).toLocaleString('uz-UZ', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -921,6 +921,7 @@ window.AdminView = (() => {
     uclForm.gamesPerPlayer = Math.floor(Number(gv('#ucl-games', uclForm.gamesPerPlayer)) || 1);
     uclForm.directAdvance = Math.max(0, Math.floor(Number(gv('#ucl-direct', uclForm.directAdvance)) || 0));
     uclForm.playoffAdvance = Math.max(0, Math.floor(Number(gv('#ucl-playin', uclForm.playoffAdvance)) || 0));
+    uclForm.knockoutLegs = Number(gv('#ucl-legs', uclForm.knockoutLegs)) === 2 ? 2 : 1;
     uclForm.startAt = gv('#ucl-start-at', uclForm.startAt);
     uclForm.roundDays = Number(gv('#ucl-round-days', uclForm.roundDays)) || 1;
   };
@@ -959,9 +960,17 @@ window.AdminView = (() => {
               <input id="ucl-round-days" type="number" min="1" max="60" value="${esc(uclForm.roundDays)}" style="width:100%;margin-top:4px;">
             </label>
           </div>
-          <label style="display:block;font-size:12px;margin-top:8px;">1-tur boshlanish vaqti (Toshkent vaqti)
-            <input id="ucl-start-at" type="datetime-local" value="${esc(uclForm.startAt)}" style="width:100%;margin-top:4px;">
-          </label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px;">
+            <label style="font-size:12px;">1-tur boshlanish vaqti (Toshkent)
+              <input id="ucl-start-at" type="datetime-local" value="${esc(uclForm.startAt)}" style="width:100%;margin-top:4px;">
+            </label>
+            <label style="font-size:12px;">Pley-off formati
+              <select id="ucl-legs" style="width:100%;margin-top:4px;">
+                <option value="1" ${Number(uclForm.knockoutLegs) === 1 ? 'selected' : ''}>1 o'yinli</option>
+                <option value="2" ${Number(uclForm.knockoutLegs) === 2 ? 'selected' : ''}>2 o'yinli (uy/mehmon)</option>
+              </select>
+            </label>
+          </div>
           <p class="ad-hint" style="margin:6px 0 0;color:${okCfg ? '#4ade80' : '#fbbf24'};">
             Setka hajmi: ${uclForm.directAdvance} + ${uclForm.playoffAdvance}/2 = <b>${kSize}</b>${pow2 ? ' ✅' : ' (2, 4, 8, 16 yoki 32 bo\'lishi kerak)'}
           </p>
@@ -982,7 +991,7 @@ window.AdminView = (() => {
         : d.phase === 'playin'
           ? `➡️ Asosiy pley-offni boshlash (${d.knockoutSize} klub)`
           : '➡️ Keyingi bosqichni ochish';
-      h += `<p class="ad-hint" style="margin-top:6px;">Ishtirokchilar: <b>${d.participants.length}</b> · Turlar: <b>${d.gamesPerPlayer || '—'}</b> · To'g'ridan-to'g'ri: <b>${d.directAdvance || d.knockoutSize}</b>${d.playoffAdvance ? ` · Play-in: <b>${d.playoffAdvance}</b>` : ''} · Dedlayn: <b>${d.roundDays || 1} kun/tur</b></p>
+      h += `<p class="ad-hint" style="margin-top:6px;">Ishtirokchilar: <b>${d.participants.length}</b> · Turlar: <b>${d.gamesPerPlayer || '—'}</b> · To'g'ridan-to'g'ri: <b>${d.directAdvance || d.knockoutSize}</b>${d.playoffAdvance ? ` · Play-in: <b>${d.playoffAdvance}</b>` : ''} · Pley-off: <b>${d.knockoutLegs === 2 ? "2 o'yinli" : "1 o'yinli"}</b> · Dedlayn: <b>${d.roundDays || 1} kun/tur</b></p>
       <div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:8px;">
         ${d.phase === 'league' && d.leagueDone ? `<button class="ad-btn ok sm" data-act="ucl-advance">${advLbl}</button>` : ''}
         ${(d.phase === 'playin' || d.phase === 'knockout') && d.stageDone ? `<button class="ad-btn ok sm" data-act="ucl-advance">${advLbl}</button>` : ''}
@@ -991,27 +1000,65 @@ window.AdminView = (() => {
     }
     h += '</div>';
 
+    if ((d.pendingMatches || []).length) {
+      h += `<div class="g-card ad-lg" style="margin-top:12px;border:1px solid rgba(251,191,36,.45);">
+        <b>⚠️ Tekshiruv / Tasdiq kutayotgan o'yinlar (${d.pendingMatches.length})</b>
+        <div style="margin-top:8px;display:grid;gap:8px;">
+          ${d.pendingMatches.map((m) => `<div style="padding:8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12px;">
+            <div><b>#${m.matchNo || '—'}</b> · ${esc(stageName[m.stage] || m.stage)}${m.round ? ` ${m.round}-tur` : ''} · <b>${esc(m.homeName)} ${m.hg ?? '–'}:${m.ag ?? '–'} ${esc(m.awayName)}</b>
+              ${m.status === 'disputed' ? ' · <span style="color:#f87171;">BAHSLI</span>' : m.needsAdmin ? ' · <span style="color:#fbbf24;">KATTA HISOB (6+)</span>' : ' · <span style="color:#9fdcff;">PENDING</span>'}
+              ${m.proofsCount ? ` · 📸 ${m.proofsCount}` : ''}
+            </div>
+            ${m.claim ? `<div class="ad-hint">Oldingi da'vo: ${m.claim.hg}:${m.claim.ag}</div>` : ''}
+            <div class="ad-row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">
+              <input id="uhp-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:48px;text-align:center;">
+              <span>:</span>
+              <input id="uap-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:48px;text-align:center;">
+              <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}" data-src="p">✅ Tasdiqlash</button>
+              <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home">3:0 H</button>
+              <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away">0:3 A</button>
+            </div>
+          </div>`).join('')}
+        </div></div>`;
+    }
+
     if ((d.roundSchedules || []).length) {
       h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>📅 Turlar jadvali (Toshkent vaqti)</b>
         <div style="margin-top:8px;display:grid;gap:6px;font-size:12px;">
-          ${d.roundSchedules.map((r) => `<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);">
-            <span><b>${r.round}-tur</b> · ${uclFmt(r.opensAt)} → ${uclFmt(r.deadline)}</span>
-            <span>${stLbl[r.status] || r.status}</span></div>`).join('')}
+          ${d.roundSchedules.map((r) => `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.04);">
+            <span><b>${r.round}-tur</b> · ${uclFmt(r.opensAt)} → ${uclFmt(r.deadline)} · ${stLbl[r.status] || r.status}</span>
+            <span style="display:flex;gap:4px;flex-wrap:wrap;">
+              <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="6">+6s</button>
+              <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="24">+1k</button>
+              ${r.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${r.round}">🔥 Post</button>` : ''}
+            </span></div>`).join('')}
+        </div></div>`;
+    }
+
+    if (d.phase !== 'setup' && d.participants.length) {
+      h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>🔄 O'yinchi almashtirish (substitutsiya)</b>
+        <div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:8px;">
+          <select id="ucl-sub-old" style="flex:1;min-width:140px;">
+            ${d.participants.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
+          </select>
+          <input id="ucl-sub-new" type="text" placeholder="@username yoki Telegram ID" style="flex:1;min-width:140px;">
+          <button class="ad-btn sm" data-act="ucl-substitute">Almashtirish</button>
         </div></div>`;
     }
 
     if (d.standings.length) {
       const direct = d.directAdvance || d.knockoutSize || 0;
       const playin = d.playoffAdvance || 0;
-      h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>Lig jadvali</b>
+      const fDot = (f) => (f || []).map((c) => c === 'G' ? '🟢' : c === 'D' ? '🟡' : '🔴').join('');
+      h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>Lig jadvali (pts → gd → gf → w → H2H)</b>
         <div style="overflow-x:auto;margin-top:8px;"><table class="ad-table" style="width:100%;font-size:13px;">
-          <tr><th>#</th><th style="text-align:left;">Klub</th><th>O</th><th>G</th><th>D</th><th>M</th><th>Ball</th></tr>
+          <tr><th>#</th><th style="text-align:left;">Klub</th><th>O</th><th>G</th><th>Farq</th><th>Gol</th><th>Ball</th><th>Forma</th></tr>
           ${d.standings.map((r, i) => {
             const bg = d.phase !== 'setup'
               ? (i < direct ? 'background:rgba(80,200,120,.14);' : i < direct + playin ? 'background:rgba(251,191,36,.14);' : '')
               : '';
             return `<tr style="${bg}">
-            <td>${i + 1}</td><td style="text-align:left;">${esc(r.name)}</td><td>${r.w + r.d + r.l}</td><td>${r.w}</td><td>${r.gf - r.ga}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td></tr>`;
+            <td>${i + 1}</td><td style="text-align:left;">${esc(r.name)}</td><td>${r.w + r.d + r.l}</td><td>${r.w}</td><td>${r.gf - r.ga}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td><td style="font-size:10px;white-space:nowrap;">${fDot(r.form)}</td></tr>`;
           }).join('')}
         </table></div>
         ${d.phase !== 'setup' ? `<p class="ad-hint" style="margin-top:6px;">🟢 To'g'ridan-to'g'ri: 1–${direct}${playin ? ` · 🟡 Play-in: ${direct + 1}–${direct + playin}` : ''}</p>` : ''}
@@ -1022,14 +1069,18 @@ window.AdminView = (() => {
       const league = d.matches.filter((m) => m.stage === 'league');
       const byRound = {};
       league.forEach((m) => (byRound[m.round] = byRound[m.round] || []).push(m));
-      const row = (m) => `<div class="ad-row" style="gap:6px;align-items:center;flex-wrap:wrap;padding:4px 0;">
-        <span class="ad-hint">#${m.matchNo || '—'}</span>
-        <span style="flex:1;min-width:120px;text-align:right;">${esc(m.homeName)}</span>
-        <input id="uh-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:52px;text-align:center;">
+      const row = (m) => `<div class="ad-row" style="gap:5px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);">
+        <span class="ad-hint">#${m.matchNo || '—'}${m.stage !== 'league' && d.knockoutLegs === 2 ? ` · L${m.leg}` : ''}${m.isCentral ? ' 🔥' : ''}</span>
+        <span style="flex:1;min-width:110px;text-align:right;">${esc(m.homeName)}</span>
+        <input id="uh-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:46px;text-align:center;">
         <span>:</span>
-        <input id="ua-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:52px;text-align:center;">
-        <span style="flex:1;min-width:120px;">${esc(m.awayName)}</span>
-        <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}">💾</button></div>`;
+        <input id="ua-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:46px;text-align:center;">
+        <span style="flex:1;min-width:110px;">${esc(m.awayName)}</span>
+        <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}">💾</button>
+        <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home" title="Uyga 3:0 texnik g'alaba">3:0</button>
+        <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away" title="Mehmonga 3:0 texnik g'alaba">0:3</button>
+        ${m.stage === 'league' && m.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${m.round}" data-mid="${m.id}" title="Markaziy uchrashuv qilib guruhga yuborish">🔥</button>` : ''}
+      </div>`;
       h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>O'yinlar va natijalar</b>`;
       Object.keys(byRound).sort((a, b) => a - b).forEach((r) => {
         const rs = (d.roundSchedules || []).find((x) => String(x.round) === String(r));
@@ -1573,12 +1624,13 @@ window.AdminView = (() => {
       uclSyncForm();
       const ids = [...(uclSel || [])];
       if (ids.length < 2) return toast('Kamida 2 ta ishtirokchi tanlang');
-      if (!(await confirmBox(`Lig bosqichini boshlaysizmi?\nIshtirokchilar: ${ids.length}\nTurlar: ${uclForm.gamesPerPlayer}\nTo'g'ridan-to'g'ri: ${uclForm.directAdvance} · Play-in: ${uclForm.playoffAdvance}\n1-tur: ${uclForm.startAt.replace('T', ' ')} · ${uclForm.roundDays} kun/tur`))) return;
+      if (!(await confirmBox(`Lig bosqichini boshlaysizmi?\nIshtirokchilar: ${ids.length}\nTurlar: ${uclForm.gamesPerPlayer}\nTo'g'ridan-to'g'ri: ${uclForm.directAdvance} · Play-in: ${uclForm.playoffAdvance}\nPley-off: ${uclForm.knockoutLegs === 2 ? "2 o'yinli" : "1 o'yinli"}\n1-tur: ${uclForm.startAt.replace('T', ' ')} · ${uclForm.roundDays} kun/tur`))) return;
       const r = await post('/api/admin/ucl/start', {
         ids,
         gamesPerPlayer: uclForm.gamesPerPlayer,
         directAdvance: uclForm.directAdvance,
         playoffAdvance: uclForm.playoffAdvance,
+        knockoutLegs: uclForm.knockoutLegs,
         startAt: uclForm.startAt,
         roundDays: uclForm.roundDays,
       });
@@ -1587,14 +1639,43 @@ window.AdminView = (() => {
     }
     if (act === 'ucl-save') {
       const id = btn.dataset.id;
-      const hg = Number(el.querySelector('#uh-' + id)?.value), ag = Number(el.querySelector('#ua-' + id)?.value);
-      if (!Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) return toast('Hisobni to\'g\'ri kiriting');
+      const p = btn.dataset.src === 'p' ? 'p' : '';
+      const hg = Number(el.querySelector(`#uh${p}-${id}`)?.value), ag = Number(el.querySelector(`#ua${p}-${id}`)?.value);
+      if (!Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) return toast("Hisobni to'g'ri kiriting");
       const r = await post('/api/admin/ucl/result', { id, hg, ag });
       return done(r, 'Natija saqlandi ✅', loadUcl);
+    }
+    if (act === 'ucl-tech') {
+      const id = btn.dataset.id, side = btn.dataset.side;
+      if (!(await confirmBox(`${side === 'home' ? '3:0 (uy jamoa)' : '0:3 (mehmon jamoa)'} texnik g'alaba berasizmi?`))) return;
+      const r = await post('/api/admin/ucl/result', { id, tech: side });
+      return done(r, 'Texnik natija saqlandi ✅', loadUcl);
+    }
+    if (act === 'ucl-extend') {
+      const round = Number(btn.dataset.round), hours = Number(btn.dataset.hours);
+      const r = await post('/api/admin/ucl/round/extend', { round, hours });
+      return done(r, `${round}-tur dedlayni +${hours} soat uzaytirildi ⏳`, loadUcl);
+    }
+    if (act === 'ucl-central-post') {
+      const round = Number(btn.dataset.round);
+      const matchId = btn.dataset.mid || null;
+      const r = await post('/api/admin/ucl/central-post', { round, matchId });
+      if (!r.ok && r.message) { toast(r.message); return; }
+      return done(r, `Markaziy uchrashuv guruhga yuborildi 🔥 (${r.mode === 'photo' ? 'poster' : 'HTML'})`, loadUcl);
+    }
+    if (act === 'ucl-substitute') {
+      const oldId = Number(el.querySelector('#ucl-sub-old')?.value);
+      const target = String(el.querySelector('#ucl-sub-new')?.value || '').trim();
+      if (!oldId || !target) return toast('Yangi o\'yinchi @username yoki ID sini kiriting');
+      if (!(await confirmBox(`Tanlangan klubni ${target} ga o'tkazasizmi?`))) return;
+      const r = await post('/api/admin/ucl/substitute', { oldId, target });
+      if (!r.ok && r.message) { toast(r.message); return; }
+      return done(r, `O'yinchi almashtirildi: ${r.user || target} 🔄`, loadUcl);
     }
     if (act === 'ucl-advance') {
       if (!(await confirmBox("Keyingi bosqichni ochasizmi? Juftliklar hozirgi natijalar bo'yicha tuziladi."))) return;
       const r = await post('/api/admin/ucl/advance', {});
+      if (!r.ok && r.message) { toast(r.message); return; }
       return done(r, 'Keyingi bosqich ochildi ✅', loadUcl);
     }
     if (act === 'ucl-reset') {
