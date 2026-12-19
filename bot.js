@@ -2028,7 +2028,30 @@ async function backfillMatchNo() {
     console.error('MongoDB ulanmadi:', e.message);
     process.exit(1);                    // hosting jarayonni qayta ishga tushiradi
   }
-  app.listen(process.env.PORT || 3000, () => console.log('Mini app serveri ishga tushdi'));
+
+  // Webhook rejimi (409 Conflict xatosini butunlay yo'qotadi): .env da USE_WEBHOOK=1 qo'ying
+  const USE_WEBHOOK = process.env.USE_WEBHOOK === '1';
+  const WEBHOOK_SECRET = (process.env.WEBHOOK_SECRET || crypto.createHash('sha256').update(String(process.env.BOT_TOKEN || '')).digest('hex').slice(0, 32)).trim();
+  const WEBHOOK_PATH = `/tg-webhook/${WEBHOOK_SECRET.slice(0, 16)}`;
+  const useWebhookReady = USE_WEBHOOK && /^https:\/\//i.test(String(MINI_APP_URL || ''));
+
+  if (useWebhookReady) {
+    app.post(WEBHOOK_PATH, async (req, res) => {
+      const got = Buffer.from(String(req.get('x-telegram-bot-api-secret-token') || ''));
+      const exp = Buffer.from(WEBHOOK_SECRET);
+      if (got.length !== exp.length || !crypto.timingSafeEqual(got, exp)) return res.sendStatus(403);
+      try {
+        await bot.handleUpdate(req.body);
+      } catch (err) {
+        alert('webhook', err);
+      }
+      if (!res.headersSent) res.sendStatus(200);
+    });
+  } else if (USE_WEBHOOK) {
+    console.warn("⚠️ USE_WEBHOOK=1, lekin MINI_APP_URL https:// bilan boshlanmagan — polling ishlatiladi");
+  }
+
+  const server = app.listen(process.env.PORT || 3000, () => console.log('Mini app serveri ishga tushdi'));
   if (!UCL_ONLY) {
     await backfillMatchNo().catch((e) => alert('matchNo backfill', e));
     startSeasonWatcher();
@@ -2038,7 +2061,7 @@ async function backfillMatchNo() {
   }
   // Har daqiqada: faqat UCL turlarini ochadi/yopadi (UCL_ONLY = false bo'lganda ligalar ham ishlaydi)
   let schedulerBusy = false;   // oldingi tsikl tugamaguncha yangisi boshlanmaydi
-  setInterval(async () => {
+  const schedulerTimer = setInterval(async () => {
     if (schedulerBusy) return;
     schedulerBusy = true;
     try {
@@ -2061,10 +2084,71 @@ async function backfillMatchNo() {
     } catch (e) { console.error('Qura rejalashtiruvchisi:', e); }
     finally { schedulerBusy = false; }
   }, 60 * 1000);
-  bot.catch((err, ctx) => alert('bot ' + (ctx?.updateType || ''), err));
-  await bot.launch();
-  console.log('Bot ishga tushdi');
-})();
 
-process.once('SIGINT', () => bot.stop('SIGINT'));
-process.once('SIGTERM', () => bot.stop('SIGTERM'));
+  bot.catch((err, ctx) => alert('bot ' + (ctx?.updateType || ''), err));
+
+  let shuttingDown = false;
+  let botPolling = false;
+  let retryTimer = null;
+
+  const is409 = (err) => {
+    const code = err?.response?.error_code || err?.code;
+    return code === 409 || /409:\s*Conflict|terminated by other getUpdates/i.test(String(err?.message || err || ''));
+  };
+
+  const startPolling = async (attempt = 0) => {
+    if (shuttingDown) return;
+    try {
+      await bot.telegram.deleteWebhook({ drop_pending_updates: false }).catch(() => {});
+      botPolling = true;
+      await bot.launch({ dropPendingUpdates: false }, () => console.log('Bot ishga tushdi (polling)'));
+      botPolling = false;
+    } catch (err) {
+      botPolling = false;
+      if (shuttingDown) return;
+      if (is409(err)) {
+        const delayMs = Math.min(30000, 5000 * Math.pow(2, Math.min(attempt, 3)));
+        console.warn(`⚠️ Bot 409 Conflict (boshqa nusxa ishlayapti). ${delayMs / 1000}s dan keyin qayta ulaniladi... (urinish #${attempt + 1})`);
+        if (attempt >= 2) {
+          alert('bot polling (409)', new Error("Bir xil BOT_TOKEN bilan 2 ta bot nusxasi ishlayapti. Eski nusxani to'xtating yoki .env da USE_WEBHOOK=1 yoqing."));
+        }
+        try { bot.stop('409_RETRY'); } catch (_) {}
+        retryTimer = setTimeout(() => startPolling(attempt + 1), delayMs);
+        return;
+      }
+      alert('bot launch', err);
+      retryTimer = setTimeout(() => startPolling(attempt + 1), 10000);
+    }
+  };
+
+  if (useWebhookReady) {
+    const hookUrl = `${String(MINI_APP_URL).replace(/\/+$/, '')}${WEBHOOK_PATH}`;
+    try {
+      await bot.telegram.setWebhook(hookUrl, { secret_token: WEBHOOK_SECRET });
+      console.log(`Bot ishga tushdi (webhook: ${WEBHOOK_PATH})`);
+    } catch (err) {
+      alert('setWebhook', err);
+      console.warn('Webhook o\'rnatilmadi — polling rejimiga o\'tilmoqda...');
+      startPolling(0);
+    }
+  } else {
+    startPolling(0);
+  }
+
+  const shutdown = (sig) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`⏹ ${sig} olindi — bot va server to'xtatilmoqda...`);
+    clearInterval(schedulerTimer);
+    if (retryTimer) clearTimeout(retryTimer);
+    if (botPolling) {
+      try { bot.stop(sig); } catch (_) {}
+    }
+    server.close(() => {
+      mongoose.connection.close(false).finally(() => process.exit(0));
+    });
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+  process.once('SIGINT', () => shutdown('SIGINT'));
+  process.once('SIGTERM', () => shutdown('SIGTERM'));
+})();
