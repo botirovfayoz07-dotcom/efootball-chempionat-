@@ -32,6 +32,7 @@ window.UclView = (() => {
       roundsChip: 'tur', directChip: "to'g'ridan-to'g'ri", playinChip: 'play-in', deadlineWord: 'Dedlayn',
       twoLegs: "2 o'yinli", oneLeg: "1 o'yinli",
       btnReport: 'Hisob kiritish', btnEdit: 'Hisobni tuzatish', btnConfirm: 'Tasdiqlash', btnReject: "Yolg'on",
+      btnChat: 'Chat', btnTg: 'Telegram', chatTitle: 'O\'yin chati', chatPlaceholder: 'Xabar yoki xona ID...', chatEmpty: 'Hali xabar yo\'q', chatRoom: 'Xona ID',
       repTitle: 'Hisob kiritish', rejTitle: "E'tiroz bildirish",
       myScore: 'Sizning golingiz', oppScore: 'Raqib goli',
       shotLbl: 'Skrinshot (majburiy)', shotOptLbl: 'Isbot skrinshoti (ixtiyoriy)', noteLbl: 'Izoh (ixtiyoriy)',
@@ -72,6 +73,7 @@ window.UclView = (() => {
       roundsChip: 'rounds', directChip: 'direct', playinChip: 'play-in', deadlineWord: 'Deadline',
       twoLegs: '2 legs', oneLeg: '1 leg',
       btnReport: 'Enter score', btnEdit: 'Edit score', btnConfirm: 'Confirm', btnReject: 'Dispute',
+      btnChat: 'Chat', btnTg: 'Telegram', chatTitle: 'Match chat', chatPlaceholder: 'Message or room ID...', chatEmpty: 'No messages yet', chatRoom: 'Room ID',
       repTitle: 'Enter score', rejTitle: 'Dispute score',
       myScore: 'Your goals', oppScore: 'Opponent goals',
       shotLbl: 'Screenshot (required)', shotOptLbl: 'Proof screenshot (optional)', noteLbl: 'Note (optional)',
@@ -112,6 +114,7 @@ window.UclView = (() => {
       roundsChip: 'туров', directChip: 'напрямую', playinChip: 'play-in', deadlineWord: 'Дедлайн',
       twoLegs: '2 матча', oneLeg: '1 матч',
       btnReport: 'Ввести счёт', btnEdit: 'Изменить счёт', btnConfirm: 'Подтвердить', btnReject: 'Спор',
+      btnChat: 'Чат', btnTg: 'Telegram', chatTitle: 'Чат матча', chatPlaceholder: 'Сообщение или ID комнаты...', chatEmpty: 'Сообщений пока нет', chatRoom: 'ID комнаты',
       repTitle: 'Ввод счёта', rejTitle: 'Оспорить счёт',
       myScore: 'Ваши голы', oppScore: 'Голы соперника',
       shotLbl: 'Скриншот (обязательно)', shotOptLbl: 'Скриншот (необязательно)', noteLbl: 'Комментарий',
@@ -405,6 +408,10 @@ window.UclView = (() => {
       if (m.canReject) {
         actions.push(`<button class="uc-mbtn bad" data-uact="open-reject" data-mid="${esc(m.id)}">⚠️ ${esc(t.btnReject)}</button>`);
       }
+      actions.push(`<button class="uc-mbtn chat" data-uact="open-chat" data-mid="${esc(m.id)}">💬 ${esc(t.btnChat)}${m.unread ? `<i class="uc-badge-n">${m.unread > 99 ? '99+' : m.unread}</i>` : ''}</button>`);
+      if (op?.tg) {
+        actions.push(`<a class="uc-mbtn tg" href="https://t.me/${esc(op.tg)}" target="_blank" rel="noopener">✈️ ${esc(t.btnTg)}</a>`);
+      }
       return `<div class="uc-match ${won ? 'won' : lost ? 'lost' : ''}">
         <div class="uc-match-tag">${esc(stageLbl(m.stage))}${m.round ? ` · ${m.round}-${esc(t.roundWord)}` : ''}${legTxt}${m.matchNo ? ` · #${m.matchNo}` : ''}${rBadge}${dl}</div>
         <div class="uc-match-row">
@@ -470,6 +477,30 @@ window.UclView = (() => {
         <div class="uc-modal-btns">
           <button class="uc-mbtn" data-uact="m-close">${esc(t.cancel)}</button>
           <button class="uc-mbtn pri" data-uact="m-send-report" ${busy ? 'disabled' : ''}>${esc(t.send)}</button>
+        </div>
+      </div></div>`;
+    }
+    if (modal.kind === 'chat') {
+      const list = modal.messages || [];
+      const body = modal.loading
+        ? `<p class="uc-chat-empty">…</p>`
+        : list.length
+          ? list.map((x) => `<div class="uc-cmsg ${x.mine ? 'me' : 'op'}${x.type === 'room' ? ' room' : ''}">
+              <span>${x.type === 'room' ? `🎮 ${esc(t.chatRoom)}: <b>${esc(x.text)}</b>` : esc(x.text)}</span>
+              <small>${x.at ? fmtTz(x.at) : ''}</small>
+            </div>`).join('')
+          : `<p class="uc-chat-empty">${esc(t.chatEmpty)}</p>`;
+      return `<div class="uc-modal" id="ucModal"><div class="uc-modal-box uc-chat-box">
+        <div class="uc-chat-head">
+          <h3>${esc(t.chatTitle)}</h3>
+          <button class="uc-chat-x" data-uact="m-close" aria-label="Close">×</button>
+        </div>
+        <div class="uc-modal-vs"><span>${esc(modal.myClub)}</span><b>VS</b><span>${esc(modal.oppClub)}</span></div>
+        <div class="uc-chat-list" id="ucChatList">${body}</div>
+        <div class="uc-chat-inp">
+          <input id="ucChatTxt" type="text" maxlength="1000" placeholder="${esc(t.chatPlaceholder)}">
+          <button class="uc-mbtn" data-uact="m-send-chat" data-type="room" title="${esc(t.chatRoom)}" ${busy ? 'disabled' : ''}>🎮</button>
+          <button class="uc-mbtn pri" data-uact="m-send-chat" data-type="text" ${busy ? 'disabled' : ''}>➤</button>
         </div>
       </div></div>`;
     }
@@ -599,6 +630,39 @@ window.UclView = (() => {
     } else toastFn(t.fail);
   }
 
+  async function openChat(mid) {
+    const m = (data?.mine || []).find((x) => x.id === mid);
+    if (!m) return;
+    modal = { kind: 'chat', id: m.id, myClub: m.myRef?.club || '', oppClub: m.opponentRef?.club || '', messages: [], loading: true };
+    render();
+    const r = await api(`/api/ucl/matches/${mid}/chat`);
+    if (modal && modal.kind === 'chat' && modal.id === mid) {
+      modal.loading = false;
+      modal.messages = r.ok ? (r.messages || []) : [];
+      m.unread = 0;
+      render();
+      const box = root.querySelector('#ucChatList');
+      if (box) box.scrollTop = box.scrollHeight;
+    }
+  }
+
+  async function doSendChat(type = 'text') {
+    if (!modal || modal.kind !== 'chat' || busy) return;
+    const inp = root.querySelector('#ucChatTxt');
+    const text = String(inp?.value || '').trim();
+    if (!text) return;
+    busy = true;
+    const r = await post(`/api/ucl/matches/${modal.id}/chat`, { text, type });
+    busy = false;
+    if (r.ok && r.message) {
+      modal.messages = [...(modal.messages || []), r.message];
+      render();
+      const box = root.querySelector('#ucChatList');
+      if (box) box.scrollTop = box.scrollHeight;
+      root.querySelector('#ucChatTxt')?.focus();
+    } else toastFn(L().fail);
+  }
+
   async function doConfirmMatch(id) {
     if (busy) return;
     busy = true;
@@ -632,6 +696,12 @@ window.UclView = (() => {
         if (info) info.textContent = dataUrl ? '✅ Yuklandi' : '';
       }
     });
+    root.addEventListener('keydown', (e) => {
+      if (e.target.id === 'ucChatTxt' && e.key === 'Enter') {
+        e.preventDefault();
+        doSendChat('text');
+      }
+    });
     root.addEventListener('click', (e) => {
       if (e.target.id === 'ucModal') { modal = null; render(); return; }
       const actEl = e.target.closest('[data-uact]');
@@ -648,6 +718,8 @@ window.UclView = (() => {
         else if (a === 'm-close') { modal = null; render(); }
         else if (a === 'm-send-report') doSendReport();
         else if (a === 'm-send-reject') doSendReject();
+        else if (a === 'm-send-chat') doSendChat(actEl.dataset.type || 'text');
+        else if (a === 'open-chat') openChat(actEl.dataset.mid);
         else if (a === 'confirm-match') doConfirmMatch(actEl.dataset.mid);
         else if (a === 'open-report' || a === 'open-reject') {
           const m = (data?.mine || []).find((x) => x.id === actEl.dataset.mid);

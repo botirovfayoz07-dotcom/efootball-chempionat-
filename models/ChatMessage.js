@@ -1,9 +1,10 @@
 const mongoose = require('mongoose');
 
 // Chat xabarlari: kind='match' — o'yin raqiblari orasidagi chat (key = o'yin ID si);
+// kind='ucl' — Chempionlar ligasi o'yinlari chati;
 // kind='support' — foydalanuvchi bilan adminlar orasidagi «Muammoli holatlar» chati (key = foydalanuvchi Telegram ID si)
 const schema = new mongoose.Schema({
-  kind: { type: String, enum: ['match', 'support'], required: true },
+  kind: { type: String, enum: ['match', 'support', 'ucl'], required: true },
   key: { type: String, required: true },
   from: { type: Number, required: true },                 // yuboruvchi Telegram ID
   admin: { type: Boolean, default: false },               // support: admin yozgan bo'lsa true

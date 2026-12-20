@@ -2035,6 +2035,7 @@ const ucl = require('./lib/ucl').mount(app, {
   tgUser, ah, adminOnly, season, alert, bot,
   checkGroup: checkUclGroup, clearGroupCache: clearUclGroupCache, groupId: UCL_GROUP_ID,
   decodeImage, archiveShot, sendToAdmins, notifyAdmins, limits,
+  miniAppUrl: MINI_APP_URL, Markup,
 });   // Chempionlar ligasi (UCL)
 const deadlines = mountDeadlines({ Match, Cup, ChatMessage, LeagueConfig, season, EFL, notify, whoIs, recalc, notifyAdmins });
 
