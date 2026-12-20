@@ -39,6 +39,7 @@ window.AdminView = (() => {
   const uclOpenProofs = new Set();
   const uclChats = new Map();        // matchId -> messages[] | 'loading'
   const uclExpanded = new Set();     // ochilgan qisqa qatorlar (pending & confirmed)
+  let uclAllowOpen = false;          // guruhsiz kirish ruxsati kartasi yig'iq/ochiq
   let uclShowAllConf = false;
   let uclSearch = '';                // o'yin ID (#17) yoki klub bo'yicha qidiruv
   let uclForm = { gamesPerPlayer: 4, directAdvance: 4, playoffAdvance: 0, knockoutLegs: 1, deadlineTime: '22:00', roundDays: 1 };
@@ -1026,31 +1027,32 @@ window.AdminView = (() => {
           ? `➡️ Asosiy pley-offni boshlash (${d.knockoutSize} klub)`
           : '➡️ Keyingi bosqichni ochish';
       h += `<p class="ad-hint" style="margin-top:6px;">Ishtirokchilar: <b>${d.participants.length}</b> · Turlar: <b>${d.gamesPerPlayer || '—'}</b> · To'g'ridan-to'g'ri: <b>${d.directAdvance || d.knockoutSize}</b>${d.playoffAdvance ? ` · Play-in: <b>${d.playoffAdvance}</b>` : ''} · Pley-off: <b>${d.knockoutLegs === 2 ? "2 o'yinli" : "1 o'yinli"}</b> · Dedlayn: <b>${d.roundDays || 1} kun/tur${d.deadlineTime ? ` · soat ${esc(d.deadlineTime)}` : ''}</b></p>
-      <div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:8px;">
-        ${d.phase === 'league' && d.leagueDone ? `<button class="ad-btn ok sm" data-act="ucl-advance">${advLbl}</button>` : ''}
-        ${(d.phase === 'playin' || d.phase === 'knockout') && d.stageDone ? `<button class="ad-btn ok sm" data-act="ucl-advance">${advLbl}</button>` : ''}
-        <button class="ad-btn bad sm" data-act="ucl-reset">♻️ Hammasini qaytadan boshlash</button>
-      </div>`;
+      ${((d.phase === 'league' && d.leagueDone) || ((d.phase === 'playin' || d.phase === 'knockout') && d.stageDone)) ? `<div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:8px;"><button class="ad-btn ok sm" data-act="ucl-advance">${advLbl}</button></div>` : ''}`;
     }
     h += '</div>';
 
-    // Guruhda bo'lmasa ham UCL ga kirishga ruxsat berilganlar (oq ro'yxat)
+    // Guruhda bo'lmasa ham UCL ga kirishga ruxsat berilganlar (ixcham yig'iladigan karta)
     const allowed = d.allowedUsers || [];
-    h += `<div class="g-card ad-lg" style="margin-top:12px;">
-      <b>🎟 Guruhsiz kirish ruxsati (Oq ro'yxat: ${allowed.length})</b>
-      <p class="ad-hint" style="margin:4px 0 8px;">Bu yerga qo'shilgan foydalanuvchilar Telegram guruhda bo'lmasa ham Chempionlar ligasiga kirishi, ro'yxatdan o'tishi va o'ynashi mumkin.</p>
-      <div class="ad-row" style="gap:6px;flex-wrap:wrap;">
-        <input id="ucl-allow-inp" type="text" placeholder="@username yoki Telegram ID" style="flex:1;min-width:160px;">
-        <button class="ad-btn ok sm" data-act="ucl-allow-add">➕ Ruxsat berish</button>
-      </div>
-      ${allowed.length
-        ? `<div style="margin-top:8px;display:grid;gap:6px;max-height:220px;overflow:auto;">
-            ${allowed.map((u) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12px;">
-              <span><b>${esc(u.name)}</b> <span class="ad-hint">(${u.id})</span></span>
-              <button class="ad-btn bad sm" data-act="ucl-allow-del" data-id="${u.id}">❌</button>
-            </div>`).join('')}
-          </div>`
-        : `<p class="ad-hint" style="margin-top:8px;">Hozircha alohida ruxsat berilgan foydalanuvchi yo'q</p>`}
+    h += `<div class="g-card ad-lg" style="margin-top:10px;padding:0;overflow:hidden;">
+      <button type="button" class="ucl-row-head" data-act="ucl-toggle-allow" style="padding:10px 12px;">
+        <span style="font-weight:700;flex:1;">🎟 Guruhsiz kirish ruxsati</span>
+        <span class="ucl-row-meta"><b>${allowed.length}</b> <i class="ucl-row-chev">${uclAllowOpen ? '▴' : '▾'}</i></span>
+      </button>
+      ${uclAllowOpen ? `<div class="ucl-row-body">
+        <p class="ad-hint" style="margin:0 0 8px;">Guruhda bo'lmasa ham UCL ga kirishi va o'ynashi mumkin.</p>
+        <div class="ad-row" style="gap:6px;flex-wrap:nowrap;">
+          <input id="ucl-allow-inp" type="text" placeholder="@username yoki ID" style="flex:1;min-width:0;">
+          <button class="ad-btn ok sm" data-act="ucl-allow-add" style="flex-shrink:0;">➕</button>
+        </div>
+        ${allowed.length
+          ? `<div style="margin-top:8px;display:grid;gap:5px;max-height:180px;overflow:auto;">
+              ${allowed.map((u) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 8px;border-radius:8px;background:rgba(255,255,255,.04);font-size:12px;">
+                <span><b>${esc(u.name)}</b> <span class="ad-hint">(${u.id})</span></span>
+                <button class="ad-btn bad sm" data-act="ucl-allow-del" data-id="${u.id}">❌</button>
+              </div>`).join('')}
+            </div>`
+          : `<p class="ad-hint" style="margin:8px 0 0;">Ro'yxat bo'sh</p>`}
+      </div>` : ''}
     </div>`;
 
     const uclProofsBlock = (m) => (m.proofs || []).length
@@ -1137,13 +1139,14 @@ window.AdminView = (() => {
 
     if ((d.roundSchedules || []).length) {
       h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>📅 Turlar jadvali (Toshkent vaqti)</b>
-        <div style="margin-top:8px;display:grid;gap:6px;font-size:12px;">
+        <p class="ad-hint" style="margin:3px 0 6px;"><b>+6s</b> = dedlaynni +6 soatga, <b>+1k</b> = +1 kunga (24 soat) uzaytirish · <b>🔥 Post</b> = markaziy uchrashuvni guruhga chiqarish.</p>
+        <div style="display:grid;gap:6px;font-size:12px;">
           ${d.roundSchedules.map((r) => `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.04);">
             <span><b>${r.round}-tur</b> · ${uclFmt(r.opensAt)} → ${uclFmt(r.deadline)} · ${stLbl[r.status] || r.status}</span>
             <span style="display:flex;gap:4px;flex-wrap:wrap;">
-              <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="6">+6s</button>
-              <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="24">+1k</button>
-              ${r.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${r.round}">🔥 Post</button>` : ''}
+              <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="6" title="Dedlaynni +6 soatga uzaytirish">+6s</button>
+              <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="24" title="Dedlaynni +1 kunga (24 soat) uzaytirish">+1k</button>
+              ${r.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${r.round}" title="Markaziy uchrashuvni guruhga chiqarish">🔥 Post</button>` : ''}
             </span></div>`).join('')}
         </div></div>`;
     }
@@ -1183,25 +1186,6 @@ window.AdminView = (() => {
           ${d.finalStandings.map((r, i) => `<tr>
             <td>${medals[i] || i + 1}</td><td style="text-align:left;">${esc(r.name)}</td><td>${r.w + r.d + r.l}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.gf - r.ga}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td><td style="font-size:10px;white-space:nowrap;">${fDot(r.form)}</td></tr>`).join('')}
         </table></div></div>`;
-    }
-
-    if (d.standings.length) {
-      const direct = d.directAdvance || d.knockoutSize || 0;
-      const playin = d.playoffAdvance || 0;
-      const fDot = (f) => (f || []).map((c) => c === 'G' ? '🟢' : c === 'D' ? '🟡' : '🔴').join('');
-      h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>Lig jadvali (pts → gd → gf → w → H2H)</b>
-        <div style="overflow-x:auto;margin-top:8px;"><table class="ad-table" style="width:100%;font-size:13px;">
-          <tr><th>#</th><th style="text-align:left;">Klub</th><th>O</th><th>G</th><th>Farq</th><th>Gol</th><th>Ball</th><th>Forma</th></tr>
-          ${d.standings.map((r, i) => {
-            const bg = d.phase !== 'setup'
-              ? (i < direct ? 'background:rgba(80,200,120,.14);' : i < direct + playin ? 'background:rgba(251,191,36,.14);' : '')
-              : '';
-            return `<tr style="${bg}">
-            <td>${i + 1}</td><td style="text-align:left;">${esc(r.name)}</td><td>${r.w + r.d + r.l}</td><td>${r.w}</td><td>${r.gf - r.ga}</td><td>${r.gf}:${r.ga}</td><td><b>${r.pts}</b></td><td style="font-size:10px;white-space:nowrap;">${fDot(r.form)}</td></tr>`;
-          }).join('')}
-        </table></div>
-        ${d.phase !== 'setup' ? `<p class="ad-hint" style="margin-top:6px;">🟢 To'g'ridan-to'g'ri: 1–${direct}${playin ? ` · 🟡 Play-in: ${direct + 1}–${direct + playin}` : ''}</p>` : ''}
-      </div>`;
     }
 
     if (d.matches.length) {
@@ -1259,6 +1243,12 @@ window.AdminView = (() => {
               ? found.map(searchCard).join('')
               : `<p class="ad-hint" style="margin:0;color:#fca5a5;">«${esc(rawQ)}» bo'yicha o'yin topilmadi.</p>`}
         </div>
+      </div>`;
+    }
+    if (d.phase !== 'setup') {
+      h += `<div class="g-card ad-lg" style="margin-top:14px;border:1px solid rgba(248,113,113,.35);text-align:center;">
+        <p class="ad-hint" style="margin:0 0 8px;">Diqqat! Turnirdagi barcha o'yinlar va natijalar o'chiriladi.</p>
+        <button class="ad-btn bad sm" data-act="ucl-reset" style="width:100%;">♻️ Hammasini qaytadan boshlash</button>
       </div>`;
     }
     return `<div>${h}</div>`;
@@ -1847,6 +1837,10 @@ window.AdminView = (() => {
       render();
       el.querySelector('#ucl-match-search')?.focus();
       return;
+    }
+    if (act === 'ucl-toggle-allow') {
+      uclAllowOpen = !uclAllowOpen;
+      return render();
     }
     if (act === 'ucl-toggle-row') {
       const id = btn.dataset.id;
