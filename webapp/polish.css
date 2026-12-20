@@ -648,6 +648,19 @@ main.page .carousel > .card { flex: none; width: 100%; min-height: 168px; }
 .uc-tabs.uc-tabs-2 { grid-template-columns: repeat(2, 1fr); gap: 6px; }
 .uc-tab-adm { color: #fde68a; }
 .ucl-adm-embed { display: block; margin-top: 4px; }
+
+/* Admin UCL: qisqa 1 qatorli yig'iladigan natijalar */
+.ucl-row-item { border-radius: 10px; background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); overflow: hidden; }
+.ucl-row-item.open { border-color: rgba(63,216,255,.35); background: rgba(255,255,255,.055); }
+.ucl-row-item.conf.open { border-color: rgba(74,222,128,.38); }
+.ucl-row-head { width: 100%; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 0; background: transparent;
+  color: #eef5ff; font-size: 12px; text-align: left; cursor: pointer; }
+.ucl-row-no { flex: none; font: 700 12px/1 'Rajdhani', sans-serif; color: #9fdcff; white-space: nowrap; }
+.ucl-row-teams { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ucl-row-sc { font-family: 'Rajdhani', sans-serif; font-size: 13px; color: #fde68a; padding: 0 2px; }
+.ucl-row-meta { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11px; color: rgba(214,228,255,.8); white-space: nowrap; }
+.ucl-row-chev { font-style: normal; opacity: .75; margin-left: 2px; }
+.ucl-row-body { padding: 8px 10px 10px; border-top: 1px solid rgba(255,255,255,.08); font-size: 12px; }
 .uc-live-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
   margin-bottom: 10px; font: 700 15px/1.2 'Rajdhani', sans-serif; color: #f1f7ff; }
 .uc-live-head small { font: 600 12px/1.2 'Inter', sans-serif; color: rgba(186,214,255,.78); }

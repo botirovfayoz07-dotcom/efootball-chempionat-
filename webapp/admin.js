@@ -38,6 +38,7 @@ window.AdminView = (() => {
   let uclData = null, uclSel = null;   // Chempionlar ligasi: holat va tanlangan ishtirokchilar
   const uclOpenProofs = new Set();
   const uclChats = new Map();        // matchId -> messages[] | 'loading'
+  const uclExpanded = new Set();     // ochilgan qisqa qatorlar (pending & confirmed)
   let uclShowAllConf = false;
   let uclSearch = '';                // o'yin ID (#17) yoki klub bo'yicha qidiruv
   let uclForm = { gamesPerPlayer: 4, directAdvance: 4, playoffAdvance: 0, knockoutLegs: 1, deadlineTime: '22:00', roundDays: 1 };
@@ -1058,7 +1059,7 @@ window.AdminView = (() => {
           ${p.text ? `<p style="margin:0;font-size:12px;">${esc(p.text)}</p>` : ''}
           ${p.fileId ? `<img class="ad-shot" data-fid="${esc(p.fileId)}" data-act="zoom" alt="Skrinshot">` : '<small class="ad-hint">Rasm biriktirilmagan</small>'}
         </div>`).join('')}</div>`
-      : '';
+      : '<p class="ad-hint" style="margin:6px 0 0;">Skrinshot tashlanmagan</p>';
     const uclChatBlock = (mid) => {
       const ch = uclChats.get(mid);
       if (!ch) return '';
@@ -1072,60 +1073,65 @@ window.AdminView = (() => {
       </div>`).join('')}</div>`;
     };
 
+    const shortClub = (s) => String(s || '').split(' (')[0].trim();
+    const hasShot = (m) => (m.proofs || []).some((p) => !!p.fileId);
+    const byLbl = { player: "O'yinchi tasdiqlagan", admin: 'Admin tasdiqlagan', auto: 'Texnik natija' };
+    const uclCompactCard = (m, src) => {
+      const open = uclExpanded.has(m.id);
+      const isConf = src === 'c';
+      const sc = `${m.hg ?? '–'}:${m.ag ?? '–'}${m.penH != null && m.penA != null ? ` (${m.penH}:${m.penA})` : ''}`;
+      const ico = isConf ? '✅' : (m.status === 'disputed' ? '⚠️' : m.needsAdmin ? '🔥' : '⏳');
+      const badge = isConf
+        ? `<span style="color:#4ade80;">${esc(byLbl[m.confirmedBy] || 'Tasdiqlangan')}</span>`
+        : (m.status === 'disputed' ? '<span style="color:#f87171;">BAHSLI</span>' : m.needsAdmin ? '<span style="color:#fbbf24;">KATTA HISOB (6+)</span>' : '<span style="color:#9fdcff;">PENDING</span>');
+      const reporter = m.reportedByName || (m.proofs && m.proofs[0]?.byName) || '';
+      const head = `<button type="button" class="ucl-row-head" data-act="ucl-toggle-row" data-id="${m.id}">
+        <span class="ucl-row-no">${ico} #${m.matchNo || '—'}</span>
+        <span class="ucl-row-teams">${esc(shortClub(m.homeName))} <b class="ucl-row-sc">${esc(sc)}</b> ${esc(shortClub(m.awayName))}</span>
+        <span class="ucl-row-meta">${hasShot(m) ? '📸' : ''}${m.chatCount ? ` 💬${m.chatCount}` : ''} <i class="ucl-row-chev">${open ? '▴' : '▾'}</i></span>
+      </button>`;
+      if (!open) return `<div class="ucl-row-item${isConf ? ' conf' : ''}">${head}</div>`;
+      return `<div class="ucl-row-item open${isConf ? ' conf' : ''}">${head}
+        <div class="ucl-row-body">
+          <div class="ad-hint" style="margin-bottom:4px;">${esc(stageName[m.stage] || m.stage)}${m.round ? ` · ${m.round}-tur` : (m.leg === 3 ? " · 3-o'yin" : '')} · ${badge}${m.updatedAt ? ` · ${uclFmt(m.updatedAt)}` : ''}</div>
+          ${reporter ? `<div class="ad-hint" style="margin-bottom:4px;">✍️ Kiritdi: <b style="color:#e2eeff;">${esc(reporter)}</b></div>` : ''}
+          ${m.claim ? `<div class="ad-hint" style="margin-bottom:4px;">Oldingi da'vo: <b>${m.claim.hg}:${m.claim.ag}</b></div>` : ''}
+          ${uclProofsBlock(m)}
+          <div class="ad-row" style="gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+            <input id="uh${src}-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:48px;text-align:center;">
+            <span>:</span>
+            <input id="ua${src}-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:48px;text-align:center;">
+            ${m.allowPen ? `<span class="ad-hint">pen:</span><input id="uph${src}-${m.id}" type="number" min="0" max="99" value="${m.penH ?? ''}" placeholder="H" style="width:42px;text-align:center;"><span>:</span><input id="upa${src}-${m.id}" type="number" min="0" max="99" value="${m.penA ?? ''}" placeholder="A" style="width:42px;text-align:center;">` : ''}
+            <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}" data-src="${src}">${isConf ? '💾 Tuzatish' : '✅ Tasdiqlash'}</button>
+            <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home">3:0 H</button>
+            <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away">0:3 A</button>
+            ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}">💬 ${m.chatCount}</button>` : ''}
+          </div>
+          ${uclChatBlock(m.id)}
+        </div>
+      </div>`;
+    };
+
     if ((d.pendingMatches || []).length) {
       h += `<div class="g-card ad-lg" style="margin-top:12px;border:1px solid rgba(251,191,36,.45);">
         <b>⚠️ Tekshiruv / Tasdiq kutayotgan o'yinlar (${d.pendingMatches.length})</b>
-        <div style="margin-top:8px;display:grid;gap:8px;">
-          ${d.pendingMatches.map((m) => `<div style="padding:8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12px;">
-            <div><b>#${m.matchNo || '—'}</b> · ${esc(stageName[m.stage] || m.stage)}${m.round ? ` ${m.round}-tur` : ''} · <b>${esc(m.homeName)} ${m.hg ?? '–'}:${m.ag ?? '–'} ${esc(m.awayName)}</b>
-              ${m.status === 'disputed' ? ' · <span style="color:#f87171;">BAHSLI</span>' : m.needsAdmin ? ' · <span style="color:#fbbf24;">KATTA HISOB (6+)</span>' : ' · <span style="color:#9fdcff;">PENDING</span>'}
-              ${m.proofsCount ? ` · 📸 ${m.proofsCount}` : ''}
-            </div>
-            ${m.claim ? `<div class="ad-hint">Oldingi da'vo: ${m.claim.hg}:${m.claim.ag}</div>` : ''}
-            ${uclProofsBlock(m)}
-            <div class="ad-row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">
-              <input id="uhp-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:48px;text-align:center;">
-              <span>:</span>
-              <input id="uap-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:48px;text-align:center;">
-              ${m.allowPen ? `<span class="ad-hint">pen:</span><input id="uphp-${m.id}" type="number" min="0" max="99" value="${m.penH ?? ''}" placeholder="H" style="width:42px;text-align:center;"><span>:</span><input id="upap-${m.id}" type="number" min="0" max="99" value="${m.penA ?? ''}" placeholder="A" style="width:42px;text-align:center;">` : ''}
-              <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}" data-src="p">✅ Tasdiqlash</button>
-              <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home">3:0 H</button>
-              <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away">0:3 A</button>
-              ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}">💬 ${m.chatCount}</button>` : ''}
-            </div>
-            ${uclChatBlock(m.id)}
-          </div>`).join('')}
+        <p class="ad-hint" style="margin:3px 0 6px;">Ustiga bossangiz tafsilot, kim kiritgani va skrinshot ochiladi.</p>
+        <div style="display:grid;gap:6px;">
+          ${d.pendingMatches.map((m) => uclCompactCard(m, 'p')).join('')}
         </div></div>`;
     }
 
     const confList = d.confirmedMatches || [];
     if (confList.length) {
       const shown = uclShowAllConf ? confList : confList.slice(0, 10);
-      const byLbl = { player: "O'yinchi tasdiqlagan", admin: 'Admin tasdiqlagan', auto: 'Texnik natija' };
       h += `<div class="g-card ad-lg" style="margin-top:12px;border:1px solid rgba(74,222,128,.38);">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <b>✅ Tasdiqlangan o'yinlar va skrinshotlar (${confList.length})</b>
+          <b>✅ Tasdiqlangan o'yinlar (${confList.length})</b>
           ${confList.length > 10 ? `<button class="ad-btn ghost sm" data-act="ucl-toggle-conf">${uclShowAllConf ? 'Oxirgi 10' : `Hammasi (${confList.length})`}</button>` : ''}
         </div>
-        <div style="margin-top:8px;display:grid;gap:8px;">
-          ${shown.map((m) => `<div style="padding:8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12px;">
-            <div><b>#${m.matchNo || '—'}</b> · ${esc(stageName[m.stage] || m.stage)}${m.round ? ` ${m.round}-tur` : (m.leg === 3 ? " 3-o'yin" : '')} · <b>${esc(m.homeName)} ${m.hg ?? '–'}:${m.ag ?? '–'}${m.penH != null && m.penA != null ? ` (pen. ${m.penH}:${m.penA})` : ''} ${esc(m.awayName)}</b>
-              · <span style="color:#4ade80;">${esc(byLbl[m.confirmedBy] || 'Tasdiqlangan')}</span>
-              ${m.updatedAt ? ` · <span class="ad-hint">${uclFmt(m.updatedAt)}</span>` : ''}
-            </div>
-            ${uclProofsBlock(m)}
-            <div class="ad-row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">
-              <input id="uhc-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:48px;text-align:center;">
-              <span>:</span>
-              <input id="uac-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:48px;text-align:center;">
-              ${m.allowPen ? `<span class="ad-hint">pen:</span><input id="uphc-${m.id}" type="number" min="0" max="99" value="${m.penH ?? ''}" placeholder="H" style="width:42px;text-align:center;"><span>:</span><input id="upac-${m.id}" type="number" min="0" max="99" value="${m.penA ?? ''}" placeholder="A" style="width:42px;text-align:center;">` : ''}
-              <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}" data-src="c">💾 Tuzatish</button>
-              <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home">3:0 H</button>
-              <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away">0:3 A</button>
-              ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}">💬 ${m.chatCount}</button>` : ''}
-            </div>
-            ${uclChatBlock(m.id)}
-          </div>`).join('')}
+        <p class="ad-hint" style="margin:3px 0 6px;">Ustiga bossangiz tafsilot, kim kiritgani va skrinshot ochiladi.</p>
+        <div style="display:grid;gap:6px;">
+          ${shown.map((m) => uclCompactCard(m, 'c')).join('')}
         </div></div>`;
     }
 
@@ -1841,6 +1847,11 @@ window.AdminView = (() => {
       render();
       el.querySelector('#ucl-match-search')?.focus();
       return;
+    }
+    if (act === 'ucl-toggle-row') {
+      const id = btn.dataset.id;
+      uclExpanded.has(id) ? uclExpanded.delete(id) : uclExpanded.add(id);
+      return render();
     }
     if (act === 'ucl-toggle-conf') {
       uclShowAllConf = !uclShowAllConf;
