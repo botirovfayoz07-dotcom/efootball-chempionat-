@@ -36,6 +36,8 @@ window.AdminView = (() => {
   let aucAdm = { league: '', clubs: null };
   let cmgr = { league: '', clubs: null };   // klub boshqaruvi: odam qo'shish, bo'shatish, auksionga qo'yish   // admin: klubni auksionga qo'yish
   let uclData = null, uclSel = null;   // Chempionlar ligasi: holat va tanlangan ishtirokchilar
+  const uclOpenProofs = new Set();
+  const uclChats = new Map();        // matchId -> messages[] | 'loading'
   let uclForm = { gamesPerPlayer: 4, directAdvance: 4, playoffAdvance: 0, knockoutLegs: 1, deadlineTime: '22:00', roundDays: 1 };
 
   const fmtLocal = (d) => { const x = new Date(d), p = (n) => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
@@ -1043,6 +1045,26 @@ window.AdminView = (() => {
         : `<p class="ad-hint" style="margin-top:8px;">Hozircha alohida ruxsat berilgan foydalanuvchi yo'q</p>`}
     </div>`;
 
+    const uclProofsBlock = (m) => (m.proofs || []).length
+      ? `<div style="display:grid;gap:6px;margin-top:8px;">${m.proofs.map((p) => `<div class="ad-proof">
+          <small class="ad-hint"><b>📎 ${esc(p.byName || p.by)}</b>${p.hg != null && p.ag != null ? ` · da'vo: <b>${p.hg}:${p.ag}</b>` : ''}${p.at ? ` · ${uclFmt(p.at)}` : ''}</small>
+          ${p.text ? `<p style="margin:0;font-size:12px;">${esc(p.text)}</p>` : ''}
+          ${p.fileId ? `<img class="ad-shot" data-fid="${esc(p.fileId)}" data-act="zoom" alt="Skrinshot">` : '<small class="ad-hint">Rasm biriktirilmagan</small>'}
+        </div>`).join('')}</div>`
+      : '';
+    const uclChatBlock = (mid) => {
+      const ch = uclChats.get(mid);
+      if (!ch) return '';
+      if (ch === 'loading') return `<p class="ad-hint" style="margin-top:6px;">Chat yuklanmoqda…</p>`;
+      if (!ch.length) return `<p class="ad-hint" style="margin-top:6px;">Chatda xabar yo'q</p>`;
+      return `<div class="ad-chatbox" style="margin-top:8px;">${ch.map((x) => `<div class="m-b ${x.mine ? 'me' : 'op'}" style="max-width:95%;">
+        <span class="ad-by">${esc(x.byName || x.from)}</span>
+        ${x.fileId ? `<img class="m-img" data-fid="${esc(x.fileId)}" data-act="zoom" alt="Rasm">` : ''}
+        ${x.type === 'room' ? `🎮 Xona ID: <b>${esc(x.text)}</b>` : (x.text ? `<span>${esc(x.text)}</span>` : '')}
+        <small>${x.at ? uclFmt(x.at) : ''}</small>
+      </div>`).join('')}</div>`;
+    };
+
     if ((d.pendingMatches || []).length) {
       h += `<div class="g-card ad-lg" style="margin-top:12px;border:1px solid rgba(251,191,36,.45);">
         <b>⚠️ Tekshiruv / Tasdiq kutayotgan o'yinlar (${d.pendingMatches.length})</b>
@@ -1053,6 +1075,7 @@ window.AdminView = (() => {
               ${m.proofsCount ? ` · 📸 ${m.proofsCount}` : ''}
             </div>
             ${m.claim ? `<div class="ad-hint">Oldingi da'vo: ${m.claim.hg}:${m.claim.ag}</div>` : ''}
+            ${uclProofsBlock(m)}
             <div class="ad-row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">
               <input id="uhp-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:48px;text-align:center;">
               <span>:</span>
@@ -1061,7 +1084,9 @@ window.AdminView = (() => {
               <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}" data-src="p">✅ Tasdiqlash</button>
               <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home">3:0 H</button>
               <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away">0:3 A</button>
+              ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}">💬 ${m.chatCount}</button>` : ''}
             </div>
+            ${uclChatBlock(m.id)}
           </div>`).join('')}
         </div></div>`;
     }
@@ -1139,18 +1164,24 @@ window.AdminView = (() => {
       const league = d.matches.filter((m) => m.stage === 'league');
       const byRound = {};
       league.forEach((m) => (byRound[m.round] = byRound[m.round] || []).push(m));
-      const row = (m) => `<div class="ad-row" style="gap:5px;align-items:center;flex-wrap:wrap;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);">
-        <span class="ad-hint">#${m.matchNo || '—'}${m.stage !== 'league' && m.stage !== 'final3' && d.knockoutLegs === 2 ? ` · L${m.leg}${m.leg === 3 ? '🔥' : ''}` : ''}${m.isCentral ? ' 🔥' : ''}</span>
-        <span style="flex:1;min-width:110px;text-align:right;">${esc(m.homeName)}</span>
-        <input id="uh-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:46px;text-align:center;">
-        <span>:</span>
-        <input id="ua-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:46px;text-align:center;">
-        <span style="flex:1;min-width:110px;">${esc(m.awayName)}</span>
-        ${m.allowPen ? `<span class="ad-hint" style="font-size:11px;">pen:</span><input id="uph-${m.id}" type="number" min="0" max="99" value="${m.penH ?? ''}" placeholder="H" style="width:38px;text-align:center;"><span>:</span><input id="upa-${m.id}" type="number" min="0" max="99" value="${m.penA ?? ''}" placeholder="A" style="width:38px;text-align:center;">` : ''}
-        <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}">💾</button>
-        <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home" title="Uyga 3:0 texnik g'alaba">3:0</button>
-        <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away" title="Mehmonga 3:0 texnik g'alaba">0:3</button>
-        ${m.stage === 'league' && m.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${m.round}" data-mid="${m.id}" title="Markaziy uchrashuv qilib guruhga yuborish">🔥</button>` : ''}
+      const row = (m) => `<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);">
+        <div class="ad-row" style="gap:5px;align-items:center;flex-wrap:wrap;">
+          <span class="ad-hint">#${m.matchNo || '—'}${m.stage !== 'league' && m.stage !== 'final3' && d.knockoutLegs === 2 ? ` · L${m.leg}${m.leg === 3 ? '🔥' : ''}` : ''}${m.isCentral ? ' 🔥' : ''}</span>
+          <span style="flex:1;min-width:110px;text-align:right;">${esc(m.homeName)}</span>
+          <input id="uh-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:46px;text-align:center;">
+          <span>:</span>
+          <input id="ua-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:46px;text-align:center;">
+          <span style="flex:1;min-width:110px;">${esc(m.awayName)}</span>
+          ${m.allowPen ? `<span class="ad-hint" style="font-size:11px;">pen:</span><input id="uph-${m.id}" type="number" min="0" max="99" value="${m.penH ?? ''}" placeholder="H" style="width:38px;text-align:center;"><span>:</span><input id="upa-${m.id}" type="number" min="0" max="99" value="${m.penA ?? ''}" placeholder="A" style="width:38px;text-align:center;">` : ''}
+          <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}">💾</button>
+          <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home" title="Uyga 3:0 texnik g'alaba">3:0</button>
+          <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away" title="Mehmonga 3:0 texnik g'alaba">0:3</button>
+          ${m.proofsCount ? `<button class="ad-btn ghost sm" data-act="ucl-toggle-proofs" data-id="${m.id}" title="Skrinshotlarni ko'rish">📸 ${m.proofsCount}</button>` : ''}
+          ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}" title="Chatni ko'rish">💬 ${m.chatCount}</button>` : ''}
+          ${m.stage === 'league' && m.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${m.round}" data-mid="${m.id}" title="Markaziy uchrashuv qilib guruhga yuborish">🔥</button>` : ''}
+        </div>
+        ${uclOpenProofs.has(m.id) ? uclProofsBlock(m) : ''}
+        ${uclChatBlock(m.id)}
       </div>`;
       h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>O'yinlar va natijalar</b>`;
       Object.keys(byRound).sort((a, b) => a - b).forEach((r) => {
@@ -1739,6 +1770,20 @@ window.AdminView = (() => {
       const r = await post('/api/admin/ucl/result', payload);
       if (!r.ok && r.message) { toast(r.message); return; }
       return done(r, r.leg3Created ? "Natija saqlandi · Hal qiluvchi 3-o'yin yaratildi 🔥" : 'Natija saqlandi ✅', loadUcl);
+    }
+    if (act === 'ucl-toggle-proofs') {
+      const id = btn.dataset.id;
+      uclOpenProofs.has(id) ? uclOpenProofs.delete(id) : uclOpenProofs.add(id);
+      return render();
+    }
+    if (act === 'ucl-viewchat') {
+      const id = btn.dataset.id;
+      if (uclChats.has(id) && uclChats.get(id) !== 'loading') { uclChats.delete(id); return render(); }
+      uclChats.set(id, 'loading');
+      render();
+      const r = await api(`/api/admin/ucl/matches/${id}/chat`);
+      uclChats.set(id, r.ok ? (r.messages || []) : []);
+      return render();
     }
     if (act === 'ucl-tech') {
       const id = btn.dataset.id, side = btn.dataset.side;
