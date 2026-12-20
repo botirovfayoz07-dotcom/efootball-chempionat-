@@ -981,9 +981,11 @@ window.AdminView = (() => {
           <button class="ad-btn sm" data-act="ucl-start" ${okCount ? '' : 'disabled'}>🎲 Lig bosqichini boshlash (qura)</button>
         </div>
         <div style="margin-top:10px;max-height:340px;overflow:auto;">
-          ${d.candidates.map((c) => `<div class="ad-row" style="gap:8px;padding:4px 0;">
+          ${d.candidates.map((c) => `<div class="ad-row" style="gap:8px;padding:4px 0;align-items:center;">
             <button class="ad-btn sm ${sel.has(c.id) ? 'ok' : ''}" data-act="ucl-toggle" data-id="${c.id}">${sel.has(c.id) ? '✅' : '➕'}</button>
-            <span>${c.fromUcl ? '🏆 ' : ''}${esc(c.club)} <span class="ad-hint">— ${esc(c.league)} · ${esc(c.user)}</span></span></div>`).join('') || '<p class="ad-hint">Hali ro\'yxatdan o\'tgan klub yo\'q</p>'}
+            <span style="flex:1;min-width:0;">${c.fromUcl ? '🏆 ' : ''}${esc(c.club)} <span class="ad-hint">— ${esc(c.league)} · ${esc(c.user)}</span></span>
+            ${c.fromUcl ? `<button class="ad-btn bad sm" data-act="ucl-kick" data-id="${c.id}" data-name="${esc(c.club + ' — ' + c.user)}" title="Ro'yxatdan chetlatish">⛔</button>` : ''}
+          </div>`).join('') || '<p class="ad-hint">Hali ro\'yxatdan o\'tgan klub yo\'q</p>'}
         </div>`;
     } else {
       const advLbl = d.phase === 'league'
@@ -1054,15 +1056,30 @@ window.AdminView = (() => {
         </div></div>`;
     }
 
-    if (d.phase !== 'setup' && d.participants.length) {
-      h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>🔄 O'yinchi almashtirish (substitutsiya)</b>
-        <div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:8px;">
-          <select id="ucl-sub-old" style="flex:1;min-width:140px;">
-            ${d.participants.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
+    const subPool = d.phase !== 'setup'
+      ? (d.participants || [])
+      : (d.candidates || []).filter((c) => c.fromUcl).map((c) => ({ id: c.id, name: `${c.club} (${c.user || c.id})` }));
+    if (subPool.length) {
+      h += `<div class="g-card ad-lg" style="margin-top:12px;">
+        <b>⛔ Userni chetlatish va o'rniga odam qo'shish</b>
+        <p class="ad-hint" style="margin:4px 0 8px;">Chetlatilgan o'yinchining klubi, o'yinlari va ochkolari yangi odamga to'liq o'tkaziladi. Ikkala tomonga va guruhga xabar boradi.</p>
+        <div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:6px;">
+          <select id="ucl-sub-old" style="flex:1;min-width:150px;">
+            ${subPool.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
           </select>
-          <input id="ucl-sub-new" type="text" placeholder="@username yoki Telegram ID" style="flex:1;min-width:140px;">
-          <button class="ad-btn sm" data-act="ucl-substitute">Almashtirish</button>
-        </div></div>`;
+          <input id="ucl-sub-new" type="text" placeholder="Yangi: @username yoki Telegram ID" style="flex:1;min-width:150px;">
+        </div>
+        <input id="ucl-sub-reason" type="text" maxlength="200" placeholder="Sabab (ixtiyoriy, masalan: faol emas)" style="width:100%;margin-top:6px;">
+        <div style="display:grid;gap:4px;margin-top:8px;font-size:12px;">
+          <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-sub-allow" type="checkbox" checked> Yangi odamga guruhsiz ham ruxsat berish (oq ro'yxat)</label>
+          <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-sub-revoke" type="checkbox" checked> Chetlatilgan odamni oq ro'yxatdan o'chirish</label>
+          <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-sub-announce" type="checkbox" checked> Guruhga almashtirish xabarini yuborish</label>
+        </div>
+        <div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:8px;">
+          <button class="ad-btn ok sm" data-act="ucl-substitute">🔄 Chetlatib, o'rniga qo'shish</button>
+          ${d.phase === 'setup' ? '<button class="ad-btn bad sm" data-act="ucl-kick-sel">⛔ Faqat chetlatish</button>' : ''}
+        </div>
+      </div>`;
     }
 
     if (d.standings.length) {
@@ -1685,11 +1702,27 @@ window.AdminView = (() => {
     if (act === 'ucl-substitute') {
       const oldId = Number(el.querySelector('#ucl-sub-old')?.value);
       const target = String(el.querySelector('#ucl-sub-new')?.value || '').trim();
-      if (!oldId || !target) return toast('Yangi o\'yinchi @username yoki ID sini kiriting');
-      if (!(await confirmBox(`Tanlangan klubni ${target} ga o'tkazasizmi?`))) return;
-      const r = await post('/api/admin/ucl/substitute', { oldId, target });
+      const reason = String(el.querySelector('#ucl-sub-reason')?.value || '').trim();
+      const allowNoGroup = !!el.querySelector('#ucl-sub-allow')?.checked;
+      const revokeOldAllow = !!el.querySelector('#ucl-sub-revoke')?.checked;
+      const announceGroup = !!el.querySelector('#ucl-sub-announce')?.checked;
+      if (!oldId || !target) return toast("Yangi o'yinchi @username yoki ID sini kiriting");
+      if (!(await confirmBox(`Tanlangan o'yinchini chetlatib, klubini ${target} ga o'tkazasizmi?`))) return;
+      const r = await post('/api/admin/ucl/substitute', { oldId, target, reason, allowNoGroup, revokeOldAllow, announceGroup });
       if (!r.ok && r.message) { toast(r.message); return; }
-      return done(r, `O'yinchi almashtirildi: ${r.user || target} 🔄`, loadUcl);
+      return done(r, `Almashtirildi: ${r.club || ''} → ${r.user || target} 🔄`, loadUcl);
+    }
+    if (act === 'ucl-kick' || act === 'ucl-kick-sel') {
+      const id = act === 'ucl-kick' ? Number(btn.dataset.id) : Number(el.querySelector('#ucl-sub-old')?.value);
+      const name = act === 'ucl-kick' ? (btn.dataset.name || String(id)) : String(id);
+      const reason = String(el.querySelector('#ucl-sub-reason')?.value || '').trim();
+      const revokeOldAllow = el.querySelector('#ucl-sub-revoke') ? !!el.querySelector('#ucl-sub-revoke').checked : true;
+      if (!id) return toast("O'yinchini tanlang");
+      if (!(await confirmBox(`«${name}» ni Chempionlar ligasi ro'yxatidan chetlatasizmi?`))) return;
+      const r = await post('/api/admin/ucl/kick', { id, reason, revokeOldAllow });
+      if (!r.ok && r.message) { toast(r.message); return; }
+      if (uclSel) uclSel.delete(id);
+      return done(r, `Chetlatildi: ${r.club || name} ⛔`, loadUcl);
     }
     if (act === 'ucl-advance') {
       if (!(await confirmBox("Keyingi bosqichni ochasizmi? Juftliklar hozirgi natijalar bo'yicha tuziladi."))) return;
