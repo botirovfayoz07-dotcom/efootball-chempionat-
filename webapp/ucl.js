@@ -12,7 +12,9 @@ window.UclView = (() => {
       champion: 'Chempion', standings: 'Lig jadvali', final3Title: 'Final jadvali (3 klub — davra)', knockout: 'Play-in va Pley-off', mine: "Joriy tur o'yinlari", none: "Hali o'yin yo'q",
       restRound: "Bu turda siz dam olasiz (raqib yo'q).",
       allRoundsDone: "Barcha turlar yakunlandi — keyingi bosqich kutilmoqda.",
-      tabGames: "O'yinlar", tabTable: 'Reyting', tabRules: 'Qoidalar',
+      tabGames: "O'yinlar", tabTable: 'Reyting', tabLive: 'Live', tabRules: 'Qoidalar',
+      liveTitle: "Joriy tur o'yinlari (Live)", liveEmpty: "Hozircha ochiq tur o'yinlari yo'q", liveDone: 'tasdiqlangan',
+      ownerTitle: 'Klub egasi', ownerLabel: "O'yinchi", openTgDm: 'Telegramda yozish', noTgUser: "Telegram username ko'rsatilmagan",
       deciderLeg: "Hal qiluvchi 3-o'yin", penBadge: 'pen.',
       penHint: "Extra bo'lim va penalti bor (8 minut)",
       penLbl: 'Penalti hisobi (majburiy)', penMy: 'Sizning pen.', penOpp: 'Raqib pen.',
@@ -73,7 +75,9 @@ window.UclView = (() => {
       champion: 'Champion', standings: 'League table', final3Title: 'Final table (3-team round-robin)', knockout: 'Play-in & Knockout', mine: 'Current round matches', none: 'No matches yet',
       restRound: 'You have a bye this round (no opponent).',
       allRoundsDone: 'All rounds completed — awaiting next stage.',
-      tabGames: 'Matches', tabTable: 'Standings', tabRules: 'Rules',
+      tabGames: 'Matches', tabTable: 'Standings', tabLive: 'Live', tabRules: 'Rules',
+      liveTitle: 'Current round matches (Live)', liveEmpty: 'No open round matches right now', liveDone: 'confirmed',
+      ownerTitle: 'Club owner', ownerLabel: 'Player', openTgDm: 'Message on Telegram', noTgUser: 'No Telegram username',
       deciderLeg: 'Decider (Game 3)', penBadge: 'pen.',
       penHint: 'Extra time & penalties ON (8 min)',
       penLbl: 'Penalty score (required)', penMy: 'Your pen.', penOpp: 'Opp. pen.',
@@ -134,7 +138,9 @@ window.UclView = (() => {
       champion: 'Чемпион', standings: 'Таблица лиги', final3Title: 'Финальная таблица (3 клуба)', knockout: 'Play-in и плей-офф', mine: 'Матчи текущего тура', none: 'Матчей пока нет',
       restRound: 'В этом туре вы отдыхаете (нет соперника).',
       allRoundsDone: 'Все туры завершены — ожидается плей-off.',
-      tabGames: 'Матчи', tabTable: 'Рейтинг', tabRules: 'Правила',
+      tabGames: 'Матчи', tabTable: 'Рейтинг', tabLive: 'Live', tabRules: 'Правила',
+      liveTitle: 'Матчи текущего тура (Live)', liveEmpty: 'Сейчас нет открытых матчей', liveDone: 'подтверждено',
+      ownerTitle: 'Владелец клуба', ownerLabel: 'Игрок', openTgDm: 'Написать в Telegram', noTgUser: 'Username в Telegram не указан',
       deciderLeg: 'Решающий 3-й матч', penBadge: 'пен.',
       penHint: 'Экстра-таймы и пенальти (8 мин)',
       penLbl: 'Счёт пенальти (обязательно)', penMy: 'Ваши пен.', penOpp: 'Пен. соп.',
@@ -196,8 +202,8 @@ window.UclView = (() => {
   let selClub = null;
   let busy = false;
   let groupMsg = '';
-  let tab = 'games'; // 'games' | 'table' | 'rules'
-  let modal = null; // { kind: 'report'|'reject', id, myClub, oppClub, image: '', allowPen, penMy, penOpp }
+  let tab = 'games'; // 'games' | 'table' | 'live' | 'rules'
+  let modal = null; // { kind: 'report'|'reject'|'owner', ... }
   // Liga uslubidagi katta chat oynasi (bottom-sheet): online holat, typing, rasm yuklash, zoom, xona ID
   let chatRoot = null, chatTimer = null, chatState = null, lastTyping = 0;
   const imgCache = new Map();
@@ -239,6 +245,68 @@ window.UclView = (() => {
     if (!items.length) return '';
     return `<span class="uc-form">${items.map((c) => `<i class="f-${c === 'G' ? 'w' : c === 'D' ? 'd' : 'l'}">${c}</i>`).join('')}</span>`;
   };
+  const ownerAttr = (ref) => {
+    const lg = ref?.league || '';
+    const cl = ref?.clubId || ref?.club || '';
+    return lg && cl ? ` data-uowner-lg="${esc(lg)}" data-uowner-cl="${esc(cl)}"` : '';
+  };
+  const tgLinkHtml = (user, tgName, cls = 'uc-tg-link') => {
+    if (!user) return '';
+    const uname = String(tgName || (user.startsWith('@') ? user.slice(1) : '')).replace(/^@/, '').trim();
+    if (!uname) return `<small>${esc(user)}</small>`;
+    return `<a class="${cls}" href="https://t.me/${esc(uname)}" data-tg="${esc(uname)}" target="_blank" rel="noopener">${esc(user)}</a>`;
+  };
+  function openTgUser(username) {
+    const u = String(username || '').replace(/^@/, '').trim();
+    if (!u) return;
+    const url = 'https://t.me/' + u;
+    if (tg?.openTelegramLink) tg.openTelegramLink(url);
+    else window.open(url, '_blank', 'noopener');
+  }
+  function findOwnerInfo(lg, cl) {
+    const d = data;
+    if (!d) return null;
+    const matchRef = (r) => r && r.league === lg && (r.clubId === cl || r.club === cl);
+    let ref = null;
+    let stRow = null;
+    const stIdx = (d.standings || []).findIndex((x) => matchRef(x.ref));
+    if (stIdx >= 0) {
+      stRow = d.standings[stIdx];
+      ref = stRow.ref;
+    }
+    if (!ref) {
+      const fRow = (d.finalStandings || []).find((x) => matchRef(x.ref));
+      if (fRow) { ref = fRow.ref; stRow = fRow; }
+    }
+    if (!ref) {
+      const reg = (d.registered || []).find((x) => x.league === lg && (x.clubId === cl || x.club === cl));
+      if (reg) {
+        ref = { league: reg.league, leagueName: reg.leagueName, country: reg.country, clubId: reg.clubId, club: reg.club, user: reg.user, firstName: reg.firstName || '', tg: reg.tg || '' };
+      }
+    }
+    if (!ref) {
+      const pools = [
+        ...(d.liveMatches || []).flatMap((m) => [m.homeRef, m.awayRef]),
+        ...(d.knockout || []).flatMap((m) => [m.homeRef, m.awayRef]),
+        ...(d.mine || []).flatMap((m) => [m.myRef, m.opponentRef]),
+        d.centralMatch?.homeRef,
+        d.centralMatch?.awayRef,
+        d.championRef,
+      ];
+      ref = pools.find(matchRef) || null;
+    }
+    if (!ref) return null;
+    const lgObj = EFL?.byId?.[ref.league];
+    const ctObj = EFL?.countryById?.[ref.country || lgObj?.country];
+    return {
+      ref,
+      clubName: ref.club || EFL?.clubName?.(ref.league, ref.clubId) || cl,
+      leagueName: ref.leagueName || lgObj?.name || ref.league,
+      countryName: ctObj ? `${ctObj.flag} ${ctObj.name[lang] || ctObj.name.uz}` : '',
+      pos: stIdx >= 0 ? stIdx + 1 : null,
+      stats: stRow,
+    };
+  }
 
   function backBtn() {
     const t = L();
@@ -280,16 +348,18 @@ window.UclView = (() => {
       <div class="uc-central">
         <div class="uc-central-tag">🔥 ${cm.round}-${esc(t.centralTitle)}${cm.matchNo ? ` · #${cm.matchNo}` : ''}</div>
         <div class="uc-central-row">
-          <div class="uc-cside">
+          <div class="uc-cside uc-clickable"${ownerAttr(cm.homeRef)}>
             ${crest(cm.homeRef, 'uc-crest uc-crest-lg')}
             <b>${esc(cm.homeRef?.club || '')}</b>
+            ${tgLinkHtml(cm.homeRef?.user, cm.homeRef?.tg)}
             <small>#${cm.homePos} · ${cm.homeStats?.pts || 0} ${esc(t.ptsWord)}</small>
             ${formHtml(cm.homeStats?.form)}
           </div>
           <div class="uc-central-vs">${esc(sc)}</div>
-          <div class="uc-cside">
+          <div class="uc-cside uc-clickable"${ownerAttr(cm.awayRef)}>
             ${crest(cm.awayRef, 'uc-crest uc-crest-lg')}
             <b>${esc(cm.awayRef?.club || '')}</b>
+            ${tgLinkHtml(cm.awayRef?.user, cm.awayRef?.tg)}
             <small>#${cm.awayPos} · ${cm.awayStats?.pts || 0} ${esc(t.ptsWord)}</small>
             ${formHtml(cm.awayStats?.form)}
           </div>
@@ -324,8 +394,8 @@ window.UclView = (() => {
 
   function champion(d) {
     if (!d.champion || !d.championRef) return '';
-    return `<div class="uc-champ">${crest(d.championRef, 'uc-crest uc-crest-lg')}
-      <div style="flex:1;min-width:0;"><small>🏆 ${esc(L().champion)}</small><b>${esc(d.championRef.club || d.champion)}</b></div>
+    return `<div class="uc-champ uc-clickable"${ownerAttr(d.championRef)}>${crest(d.championRef, 'uc-crest uc-crest-lg')}
+      <div style="flex:1;min-width:0;"><small>🏆 ${esc(L().champion)}</small><b>${esc(d.championRef.club || d.champion)}</b>${d.championRef.user ? `<div>${tgLinkHtml(d.championRef.user, d.championRef.tg)}</div>` : ''}</div>
       <div class="uc-champ-trophy">${trophyImg('uc-trophy-sm')}</div></div>`;
   }
 
@@ -440,20 +510,65 @@ window.UclView = (() => {
     if (!list.length) return '';
     return `<section class="uc-sec"><h3>${esc(t.regPlayers)} (${list.length})</h3>
       <div class="uc-reg-list">
-        ${list.map((r) => `<div class="uc-reg-item${r.isMe ? ' me' : ''}">${crest(r, 'uc-crest uc-crest-sm')}
+        ${list.map((r) => `<div class="uc-reg-item uc-clickable${r.isMe ? ' me' : ''}"${ownerAttr(r)}>${crest(r, 'uc-crest uc-crest-sm')}
           <div class="uc-reg-item-txt"><b>${esc(r.club)}${r.isMe ? ` <i>${esc(t.meTag)}</i>` : ''}</b>
-            <small>${esc(r.leagueName)}${r.user ? ` · ${esc(r.user)}` : ''}</small>
+            <small>${esc(r.leagueName)}${r.user ? ` · ${tgLinkHtml(r.user, r.tg, 'uc-tg-inline')}` : ''}</small>
           </div></div>`).join('')}
       </div></section>`;
   }
 
   function tabsHtml() {
     const t = L();
-    return `<div class="uc-tabs" role="tablist">
+    return `<div class="uc-tabs uc-tabs-4" role="tablist">
       <button class="uc-tab${tab === 'games' ? ' on' : ''}" data-uact="tab" data-tab="games" role="tab">⚽ ${esc(t.tabGames)}</button>
       <button class="uc-tab${tab === 'table' ? ' on' : ''}" data-uact="tab" data-tab="table" role="tab">📊 ${esc(t.tabTable)}</button>
+      <button class="uc-tab${tab === 'live' ? ' on' : ''}" data-uact="tab" data-tab="live" role="tab">🔴 ${esc(t.tabLive)}</button>
       <button class="uc-tab${tab === 'rules' ? ' on' : ''}" data-uact="tab" data-tab="rules" role="tab">📜 ${esc(t.tabRules)}</button>
     </div>`;
+  }
+
+  function liveHtml(d) {
+    const t = L(), list = d.liveMatches || [];
+    const roundBadge = d.phase === 'league' && d.activeRound >= 1 && d.activeRound <= (d.gamesPerPlayer || 0)
+      ? ` · ${d.activeRound}-${esc(t.roundWord)}`
+      : (d.stage ? ` · ${esc(stageLbl(d.stage))}` : '');
+    const doneCnt = list.filter((m) => m.status === 'confirmed').length;
+    const dl = list[0]?.deadline ? fmtTz(list[0].deadline) : '';
+    const head = `<div class="uc-live-head">
+      <span>🔴 ${esc(t.liveTitle)}${roundBadge}</span>
+      <small>${list.length ? `${doneCnt}/${list.length} ${esc(t.liveDone)}` : ''}${dl ? ` · ⏳ ${dl}` : ''}</small>
+    </div>`;
+    if (!list.length) {
+      return `<section class="uc-sec">${head}<p class="uc-empty">${esc(t.liveEmpty)}</p></section>`;
+    }
+    const cards = list.map((m) => {
+      const h = m.homeRef, a = m.awayRef;
+      const hasPen = m.penH != null && m.penA != null;
+      const penTxt = hasPen ? ` (${t.penBadge} ${m.penH}:${m.penA})` : '';
+      const sc = m.hg != null && m.ag != null ? `${m.hg} : ${m.ag}${penTxt}` : t.vs;
+      const stKey = m.needsAdmin && m.status === 'pending' ? 'adminWait' : m.status;
+      const legTxt = m.stage !== 'league' && m.stage !== 'final3' && d.knockoutLegs === 2
+        ? (m.leg === 3 ? ` · 🔥 ${esc(t.deciderLeg)}` : ` · ${m.leg}-${esc(t.legWord)}`)
+        : '';
+      return `<div class="uc-match uc-live-card${m.isMine ? ' mine' : ''}${m.isCentral ? ' central' : ''}${m.leg === 3 ? ' leg3' : ''}">
+        <div class="uc-match-tag">${m.isCentral ? '🔥 ' : ''}${esc(stageLbl(m.stage))}${m.round ? ` · ${m.round}-${esc(t.roundWord)}` : ''}${legTxt}${m.matchNo ? ` · #${m.matchNo}` : ''}</div>
+        <div class="uc-match-row">
+          <div class="uc-side uc-clickable"${ownerAttr(h)}>
+            ${crest(h)}
+            <b>${esc(h?.club || '—')}</b>
+            ${tgLinkHtml(h?.user, h?.tg)}
+          </div>
+          <div class="uc-score ${m.hg != null ? '' : 'uc-vs'}">${esc(sc)}</div>
+          <div class="uc-side uc-clickable"${ownerAttr(a)}>
+            ${crest(a)}
+            <b>${esc(a?.club || '—')}</b>
+            ${tgLinkHtml(a?.user, a?.tg)}
+          </div>
+        </div>
+        <div class="uc-match-st ${esc(m.status)}">${esc(t.mStatus[stKey] || '')}</div>
+      </div>`;
+    }).join('');
+    return `<section class="uc-sec">${head}<div class="uc-mine">${cards}</div></section>`;
   }
 
   function rulesHtml() {
@@ -481,7 +596,7 @@ window.UclView = (() => {
         <tbody>${rows.map((r, i) => {
           const gd = r.gf - r.ga;
           return `<tr class="${i === 0 ? 'q' : ''}"><td class="pos">${medals[i] || i + 1}</td>
-            <td class="l"><div class="uc-trow">${crest(r.ref, 'uc-crest uc-crest-sm')}<span>${esc(r.name)}</span></div></td>
+            <td class="l"><div class="uc-trow uc-clickable"${ownerAttr(r.ref)}>${crest(r.ref, 'uc-crest uc-crest-sm')}<span>${esc(r.name)}</span></div></td>
             <td>${r.w + r.d + r.l}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>
             <td class="${gd > 0 ? 'pos-gd' : gd < 0 ? 'neg-gd' : ''}">${gd > 0 ? '+' + gd : gd}</td>
             <td class="pts">${r.pts}</td></tr>`;
@@ -543,9 +658,9 @@ window.UclView = (() => {
       return `<div class="uc-match ${won ? 'won' : lost ? 'lost' : ''}${m.leg === 3 ? ' leg3' : ''}">
         <div class="uc-match-tag">${esc(stageLbl(m.stage))}${m.round ? ` · ${m.round}-${esc(t.roundWord)}` : ''}${legTxt}${m.matchNo ? ` · #${m.matchNo}` : ''}${rBadge}${dl}</div>
         <div class="uc-match-row">
-          <div class="uc-side">${crest(me)}<b>${esc(me?.club || '')}</b><small>${esc(me?.user || '')}</small></div>
+          <div class="uc-side uc-clickable"${ownerAttr(me)}>${crest(me)}<b>${esc(me?.club || '')}</b>${tgLinkHtml(me?.user, me?.tg)}</div>
           <div class="uc-score ${m.hg != null ? '' : 'uc-vs'}">${esc(sc)}</div>
-          <div class="uc-side">${crest(op)}<b>${esc(op?.club || '')}</b><small>${esc(op?.user || '')}</small></div>
+          <div class="uc-side uc-clickable"${ownerAttr(op)}>${crest(op)}<b>${esc(op?.club || '')}</b>${tgLinkHtml(op?.user, op?.tg)}</div>
         </div>
         ${m.allowPen ? `<div class="uc-pen-note">⚡ ${esc(t.penHint)}</div>` : ''}
         <div class="uc-match-st ${esc(m.status)}">${esc(t.mStatus[stKey] || '')}</div>
@@ -565,7 +680,7 @@ window.UclView = (() => {
         const cls = d.phase !== 'setup' ? (i < direct ? 'q' : i < direct + playin ? 'pi' : '') : '';
         const gd = r.gf - r.ga;
         return `<tr class="${cls}"><td class="pos">${i + 1}</td>
-          <td class="l"><div class="uc-trow">${crest(r.ref, 'uc-crest uc-crest-sm')}<span>${esc(r.name)}</span></div></td>
+          <td class="l"><div class="uc-trow uc-clickable"${ownerAttr(r.ref)}>${crest(r.ref, 'uc-crest uc-crest-sm')}<span>${esc(r.name)}</span></div></td>
           <td>${r.w + r.d + r.l}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>
           <td class="${gd > 0 ? 'pos-gd' : gd < 0 ? 'neg-gd' : ''}">${gd > 0 ? '+' + gd : gd}</td>
           <td class="pts">${r.pts}</td><td>${formHtml(r.form)}</td></tr>`;
@@ -585,8 +700,8 @@ window.UclView = (() => {
         const aw = m.hg != null && m.ag != null && (m.ag > m.hg || (m.hg === m.ag && hasPen && m.penA > m.penH));
         return `<div class="uc-ko${m.leg === 3 ? ' leg3' : ''}">
           ${d.knockoutLegs === 2 && st !== 'final' && st !== 'final3' ? `<div class="uc-ko-leg">${m.leg === 3 ? `🔥 ${esc(L().deciderLeg)}` : `${m.leg}-${esc(L().legWord)}`}</div>` : ''}
-          <div class="uc-ko-team ${hw ? 'w' : ''}">${crest(m.homeRef, 'uc-crest uc-crest-sm')}<span>${esc(m.homeRef?.club || m.home)}</span><b>${m.hg ?? '–'}${hasPen ? ` (${m.penH})` : ''}</b></div>
-          <div class="uc-ko-team ${aw ? 'w' : ''}">${crest(m.awayRef, 'uc-crest uc-crest-sm')}<span>${esc(m.awayRef?.club || m.away)}</span><b>${m.ag ?? '–'}${hasPen ? ` (${m.penA})` : ''}</b></div>
+          <div class="uc-ko-team uc-clickable ${hw ? 'w' : ''}"${ownerAttr(m.homeRef)}>${crest(m.homeRef, 'uc-crest uc-crest-sm')}<span>${esc(m.homeRef?.club || m.home)}</span><b>${m.hg ?? '–'}${hasPen ? ` (${m.penH})` : ''}</b></div>
+          <div class="uc-ko-team uc-clickable ${aw ? 'w' : ''}"${ownerAttr(m.awayRef)}>${crest(m.awayRef, 'uc-crest uc-crest-sm')}<span>${esc(m.awayRef?.club || m.away)}</span><b>${m.ag ?? '–'}${hasPen ? ` (${m.penA})` : ''}</b></div>
         </div>`;
       }).join('')}</div>`;
     }).join('');
@@ -596,6 +711,42 @@ window.UclView = (() => {
   function modalHtml() {
     if (!modal) return '';
     const t = L();
+    if (modal.kind === 'owner') {
+      const info = modal.info;
+      const r = info.ref || {};
+      const st = info.stats;
+      const gd = st ? (st.gf - st.ga) : 0;
+      const tgUser = String(r.tg || '').replace(/^@/, '').trim();
+      const dispName = r.firstName || r.user || '—';
+      const userHandle = tgUser ? `@${tgUser}` : (r.user || '');
+      return `<div class="uc-modal" id="ucModal"><div class="uc-modal-box uc-owner-box">
+        <div class="uc-owner-head">
+          ${crest(r, 'uc-crest uc-crest-lg')}
+          <div class="uc-owner-title">
+            <h3>${esc(info.clubName)}</h3>
+            <small>${info.countryName ? `${esc(info.countryName)} · ` : ''}${esc(info.leagueName || '')}</small>
+          </div>
+        </div>
+        <div class="uc-owner-card">
+          <div class="uc-owner-row"><span>${esc(t.ownerLabel)}</span><b>${esc(dispName)}</b></div>
+          <div class="uc-owner-row"><span>Telegram</span>${tgUser ? `<a class="uc-tg-link uc-tg-big" href="https://t.me/${esc(tgUser)}" data-tg="${esc(tgUser)}" target="_blank" rel="noopener">${esc(userHandle)}</a>` : `<b>${esc(t.noTgUser)}</b>`}</div>
+          ${info.pos ? `<div class="uc-owner-row"><span>#${info.pos}</span><b>${st.pts} ${esc(t.ptsWord)}</b></div>` : ''}
+        </div>
+        ${st ? `<div class="uc-owner-stats">
+          <div><b>${st.w + st.d + st.l}</b><small>${t.cols.p}</small></div>
+          <div><b>${st.w}</b><small>${t.cols.w}</small></div>
+          <div><b>${st.d}</b><small>${t.cols.d}</small></div>
+          <div><b>${st.l}</b><small>${t.cols.l}</small></div>
+          <div><b>${gd > 0 ? '+' + gd : gd}</b><small>${t.cols.gd}</small></div>
+          <div><b>${st.gf}:${st.ga}</b><small>Gol</small></div>
+        </div>
+        ${(st.form || []).length ? `<div class="uc-owner-form">${formHtml(st.form)}</div>` : ''}` : ''}
+        <div class="uc-modal-btns" style="margin-top:14px;">
+          <button class="uc-mbtn" data-uact="m-close">${esc(t.cancel)}</button>
+          ${tgUser ? `<a class="uc-mbtn pri" href="https://t.me/${esc(tgUser)}" data-tg="${esc(tgUser)}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none;">✈️ ${esc(t.openTgDm)}</a>` : ''}
+        </div>
+      </div></div>`;
+    }
     if (modal.kind === 'report') {
       const showPen = modal.allowPen && modal.my !== '' && modal.opp !== '' && Number(modal.my) === Number(modal.opp);
       return `<div class="uc-modal" id="ucModal"><div class="uc-modal-box">
@@ -652,6 +803,8 @@ window.UclView = (() => {
     let bodyHtml = '';
     if (tab === 'table') {
       bodyHtml = `${final3TableHtml(d)}<section class="uc-sec"><h3>${esc(t.standings)}</h3>${table(d)}</section>`;
+    } else if (tab === 'live') {
+      bodyHtml = liveHtml(d);
     } else if (tab === 'rules') {
       bodyHtml = rulesHtml();
     } else {
@@ -899,7 +1052,7 @@ window.UclView = (() => {
       <span class="m-av" id="ucChatAv">${esc(initCh)}</span>
       <div style="flex:1;">
         <b>${esc(opName)}${m.matchNo ? ` <span style="background:rgba(34,197,94,0.2);color:#4ade80;font-size:11px;padding:1px 6px;border-radius:4px;font-weight:700;">#${m.matchNo}</span>` : ''}</b>
-        <small>${esc(opUser)}</small>
+        <small>${opUser ? tgLinkHtml(opUser, m.opponentRef?.tg) : ''}</small>
         <small class="m-st" id="ucChatSt"></small>
       </div>
       <button class="m-ic" data-uc="room-open" title="${esc(t.chatRoom)}" style="margin-right:34px;">🎮</button>
@@ -969,6 +1122,13 @@ window.UclView = (() => {
     if (pv) pv.innerHTML = `<img src="${chatState.image}" alt=""><button data-uc="shot-del">✕</button>`;
   }
   function onChatClick(e) {
+    const tgEl = e.target.closest('[data-tg]');
+    if (tgEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      openTgUser(tgEl.dataset.tg);
+      return;
+    }
     const b = e.target.closest('[data-uc]');
     if (!b) return;
     const a = b.dataset.uc;
@@ -1033,6 +1193,13 @@ window.UclView = (() => {
       if (e.target.id === 'ucPenOpp' && modal) modal.penOpp = e.target.value;
     });
     root.addEventListener('click', (e) => {
+      const tgEl = e.target.closest('[data-tg]');
+      if (tgEl) {
+        e.preventDefault();
+        e.stopPropagation();
+        openTgUser(tgEl.dataset.tg);
+        return;
+      }
       if (e.target.id === 'ucModal') { modal = null; render(); return; }
       const actEl = e.target.closest('[data-uact]');
       if (actEl) {
@@ -1044,7 +1211,7 @@ window.UclView = (() => {
           }
         } else if (a === 'tab') {
           const next = actEl.dataset.tab;
-          if (next === 'games' || next === 'table' || next === 'rules') {
+          if (next === 'games' || next === 'table' || next === 'live' || next === 'rules') {
             tg?.HapticFeedback?.selectionChanged();
             tab = next;
             render();
@@ -1075,6 +1242,16 @@ window.UclView = (() => {
           render();
         }
         return;
+      }
+      const ownerEl = e.target.closest('[data-uowner-lg]');
+      if (ownerEl) {
+        const info = findOwnerInfo(ownerEl.dataset.uownerLg, ownerEl.dataset.uownerCl);
+        if (info) {
+          tg?.HapticFeedback?.selectionChanged();
+          modal = { kind: 'owner', info };
+          render();
+          return;
+        }
       }
       const cBtn = e.target.closest('[data-ucountry]');
       if (cBtn) {

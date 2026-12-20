@@ -38,6 +38,7 @@ window.AdminView = (() => {
   let uclData = null, uclSel = null;   // Chempionlar ligasi: holat va tanlangan ishtirokchilar
   const uclOpenProofs = new Set();
   const uclChats = new Map();        // matchId -> messages[] | 'loading'
+  let uclShowAllConf = false;
   let uclForm = { gamesPerPlayer: 4, directAdvance: 4, playoffAdvance: 0, knockoutLegs: 1, deadlineTime: '22:00', roundDays: 1 };
 
   const fmtLocal = (d) => { const x = new Date(d), p = (n) => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
@@ -1091,6 +1092,37 @@ window.AdminView = (() => {
         </div></div>`;
     }
 
+    const confList = d.confirmedMatches || [];
+    if (confList.length) {
+      const shown = uclShowAllConf ? confList : confList.slice(0, 10);
+      const byLbl = { player: "O'yinchi tasdiqlagan", admin: 'Admin tasdiqlagan', auto: 'Texnik natija' };
+      h += `<div class="g-card ad-lg" style="margin-top:12px;border:1px solid rgba(74,222,128,.38);">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <b>✅ Tasdiqlangan o'yinlar va skrinshotlar (${confList.length})</b>
+          ${confList.length > 10 ? `<button class="ad-btn ghost sm" data-act="ucl-toggle-conf">${uclShowAllConf ? 'Oxirgi 10' : `Hammasi (${confList.length})`}</button>` : ''}
+        </div>
+        <div style="margin-top:8px;display:grid;gap:8px;">
+          ${shown.map((m) => `<div style="padding:8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12px;">
+            <div><b>#${m.matchNo || '—'}</b> · ${esc(stageName[m.stage] || m.stage)}${m.round ? ` ${m.round}-tur` : (m.leg === 3 ? " 3-o'yin" : '')} · <b>${esc(m.homeName)} ${m.hg ?? '–'}:${m.ag ?? '–'}${m.penH != null && m.penA != null ? ` (pen. ${m.penH}:${m.penA})` : ''} ${esc(m.awayName)}</b>
+              · <span style="color:#4ade80;">${esc(byLbl[m.confirmedBy] || 'Tasdiqlangan')}</span>
+              ${m.updatedAt ? ` · <span class="ad-hint">${uclFmt(m.updatedAt)}</span>` : ''}
+            </div>
+            ${uclProofsBlock(m)}
+            <div class="ad-row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center;">
+              <input id="uhc-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:48px;text-align:center;">
+              <span>:</span>
+              <input id="uac-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:48px;text-align:center;">
+              ${m.allowPen ? `<span class="ad-hint">pen:</span><input id="uphc-${m.id}" type="number" min="0" max="99" value="${m.penH ?? ''}" placeholder="H" style="width:42px;text-align:center;"><span>:</span><input id="upac-${m.id}" type="number" min="0" max="99" value="${m.penA ?? ''}" placeholder="A" style="width:42px;text-align:center;">` : ''}
+              <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}" data-src="c">💾 Tuzatish</button>
+              <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home">3:0 H</button>
+              <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away">0:3 A</button>
+              ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}">💬 ${m.chatCount}</button>` : ''}
+            </div>
+            ${uclChatBlock(m.id)}
+          </div>`).join('')}
+        </div></div>`;
+    }
+
     if ((d.roundSchedules || []).length) {
       h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>📅 Turlar jadvali (Toshkent vaqti)</b>
         <div style="margin-top:8px;display:grid;gap:6px;font-size:12px;">
@@ -1758,7 +1790,7 @@ window.AdminView = (() => {
     }
     if (act === 'ucl-save') {
       const id = btn.dataset.id;
-      const p = btn.dataset.src === 'p' ? 'p' : '';
+      const p = btn.dataset.src === 'p' ? 'p' : btn.dataset.src === 'c' ? 'c' : '';
       const hg = Number(el.querySelector(`#uh${p}-${id}`)?.value), ag = Number(el.querySelector(`#ua${p}-${id}`)?.value);
       if (!Number.isInteger(hg) || !Number.isInteger(ag) || hg < 0 || ag < 0) return toast("Hisobni to'g'ri kiriting");
       const phEl = el.querySelector(`#uph${p}-${id}`), paEl = el.querySelector(`#upa${p}-${id}`);
@@ -1770,6 +1802,10 @@ window.AdminView = (() => {
       const r = await post('/api/admin/ucl/result', payload);
       if (!r.ok && r.message) { toast(r.message); return; }
       return done(r, r.leg3Created ? "Natija saqlandi · Hal qiluvchi 3-o'yin yaratildi 🔥" : 'Natija saqlandi ✅', loadUcl);
+    }
+    if (act === 'ucl-toggle-conf') {
+      uclShowAllConf = !uclShowAllConf;
+      return render();
     }
     if (act === 'ucl-toggle-proofs') {
       const id = btn.dataset.id;

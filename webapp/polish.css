@@ -639,3 +639,34 @@ main.page .carousel > .card { flex: none; width: 100%; min-height: 168px; }
 .m-st.online { color: #4ade80; }
 .m-tick { font-style: normal; margin-left: 4px; opacity: .7; }
 .m-tick.read { color: #3fd8ff; opacity: 1; }
+
+/* 4 ta tab (O'yinlar / Reyting / Live / Qoidalar), Live kartalar, bosiladigan klub & @username */
+.uc-tabs.uc-tabs-4 { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.uc-tabs.uc-tabs-4 .uc-tab { padding: 9px 4px; font-size: 12px; white-space: nowrap; }
+.uc-live-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-bottom: 10px; font: 700 15px/1.2 'Rajdhani', sans-serif; color: #f1f7ff; }
+.uc-live-head small { font: 600 12px/1.2 'Inter', sans-serif; color: rgba(186,214,255,.78); }
+.uc-live-card.mine { border-color: rgba(63,216,255,.5); background: rgba(63,216,255,.08); }
+.uc-live-card.central { border-color: rgba(251,191,36,.52); }
+
+.uc-clickable { cursor: pointer; }
+.uc-clickable:active { opacity: .8; transform: scale(.99); }
+.uc-tg-link, .uc-tg-inline { color: #67e8f9; text-decoration: none; font-weight: 600; cursor: pointer; }
+.uc-tg-link:hover, .uc-tg-inline:hover { text-decoration: underline; }
+.uc-tg-link { font-size: 11px; }
+.uc-tg-big { font-size: 14px; }
+
+.uc-owner-box { max-width: 370px; }
+.uc-owner-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.uc-owner-title { min-width: 0; }
+.uc-owner-title h3 { margin: 0; text-align: left; font-size: 21px; }
+.uc-owner-title small { font-size: 12px; color: rgba(186,214,255,.78); }
+.uc-owner-card { display: grid; gap: 8px; padding: 12px; border-radius: 14px;
+  background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.09); }
+.uc-owner-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
+.uc-owner-row span { color: rgba(186,214,255,.72); }
+.uc-owner-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 10px; text-align: center; }
+.uc-owner-stats > div { padding: 7px 2px; border-radius: 10px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.08); }
+.uc-owner-stats b { display: block; font: 700 15px/1.1 'Rajdhani', sans-serif; color: #f5f9ff; }
+.uc-owner-stats small { font-size: 10px; color: rgba(186,214,255,.7); }
+.uc-owner-form { margin-top: 10px; text-align: center; }

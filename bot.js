@@ -989,7 +989,7 @@ async function sendToIds(ids, text, buf, silent = false) {
   let fileId = '';
   const rs = await Promise.allSettled(ids.map(async (id) => {
     if (!buf) return bot.telegram.sendMessage(id, text.slice(0, 4000), kb);
-    const m = await bot.telegram.sendPhoto(id, fileId || { source: buf }, { caption: text.slice(0, 1000), disable_notification: silent, ...kb });
+    const m = await bot.telegram.sendPhoto(id, typeof buf === 'string' ? buf : (fileId || { source: buf }), { caption: text.slice(0, 1000), disable_notification: silent, ...kb });
     if (!fileId) fileId = m.photo?.[m.photo.length - 1]?.file_id || '';
   }));
   return { ok: rs.some((r) => r.status === 'fulfilled'), fileId };
@@ -2044,7 +2044,7 @@ const cupApi = require('./lib/cup-api')(app, { tgUser, ah, adminOnly, season, no
 const ucl = require('./lib/ucl').mount(app, {
   tgUser, ah, adminOnly, season, alert, bot,
   checkGroup: checkUclGroup, clearGroupCache: clearUclGroupCache, groupId: UCL_GROUP_ID,
-  decodeImage, archiveShot, sendToAdmins, notifyAdmins, limits,
+  decodeImage, archiveShot, sendToAdmins, sendResultShot, notifyAdmins, limits,
   miniAppUrl: MINI_APP_URL, Markup,
   typingMap, isTyping, touchPresence,
 });   // Chempionlar ligasi (UCL)
