@@ -607,3 +607,35 @@ main.page .carousel > .card { flex: none; width: 100%; min-height: 168px; }
 #subGate .sg-ch.ok { border-color: rgba(74,222,128,.6); color: #bbf7d0; }
 #subGate .sg-go { width: 100%; padding: 13px; border-radius: 14px; border: 0; font: 700 16px 'Rajdhani', sans-serif; letter-spacing: .04em; color: #071420; background: linear-gradient(90deg, #3fd8ff, #8b5cf6); cursor: pointer; }
 #subGate .sg-no { color: #fca5a5; font-size: 13px; min-height: 18px; margin: 10px 0 0; }
+
+/* Chempionlar ligasi: 3 ta tab (O'yinlar / Reyting / Qoidalar), qoidalar, 3-o'yin va penalti */
+.uc-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 14px 0 10px; padding: 4px; border-radius: 16px;
+  background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.uc-tab { border: 0; border-radius: 12px; padding: 10px 8px; background: transparent; color: rgba(214,228,255,.78);
+  font: 700 13px/1 'Rajdhani', sans-serif; letter-spacing: .03em; cursor: pointer; transition: .18s ease; }
+.uc-tab.on { background: linear-gradient(90deg, #3fd8ff, #8b5cf6); color: #061322; box-shadow: 0 8px 18px -10px rgba(63,216,255,.85); }
+
+.uc-rules { display: grid; gap: 10px; }
+.uc-rule-card { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 16px;
+  background: rgba(14,24,48,.78); border: 1px solid rgba(63,216,255,.18); }
+.uc-rule-ico { font-size: 22px; line-height: 1.2; flex-shrink: 0; }
+.uc-rule-txt b { display: block; font: 700 15px/1.2 'Rajdhani', sans-serif; color: #f1f7ff; margin-bottom: 3px; }
+.uc-rule-txt p { margin: 0; font-size: 13px; line-height: 1.45; color: rgba(214,228,255,.82); }
+
+.uc-pen-note { margin-top: 6px; text-align: center; font: 700 11px/1.2 'Rajdhani', sans-serif; letter-spacing: .04em;
+  color: #fde68a; background: rgba(251,191,36,.12); border: 1px solid rgba(251,191,36,.32); border-radius: 10px; padding: 5px 8px; }
+.uc-pen-box { margin-bottom: 12px; padding: 10px; border-radius: 14px;
+  background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.38); }
+.uc-pen-lbl { text-align: center; font: 700 12px/1.2 'Rajdhani', sans-serif; color: #fde68a; margin-bottom: 8px; }
+.uc-match.leg3 { border-color: rgba(251,191,36,.55); box-shadow: 0 0 0 1px rgba(251,191,36,.22) inset; }
+.uc-ko.leg3 { border-color: rgba(251,191,36,.5); }
+.uc-final3-wrap { border-color: rgba(251,191,36,.42); }
+
+/* UCL chat (liga uslubidagi katta bottom-sheet oyna) */
+.msheet.chat.ucl-chat { max-height: 92vh; }
+.msheet.chat.ucl-chat .m-msgs { height: 58vh; min-height: 280px; }
+.m-av img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+.m-st.typing { color: #4ade80; font-weight: 600; }
+.m-st.online { color: #4ade80; }
+.m-tick { font-style: normal; margin-left: 4px; opacity: .7; }
+.m-tick.read { color: #3fd8ff; opacity: 1; }

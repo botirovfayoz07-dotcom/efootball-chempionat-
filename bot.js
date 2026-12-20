@@ -1461,18 +1461,28 @@ async function helperCanSee(uid, fid) {
   const lgs = rows.filter(Boolean).map((x) => x.league).filter(Boolean);
   return lgs.length > 0 && !!(await LeagueHelper.exists({ telegramId: uid, league: { $in: lgs } }));
 }
+const UclMatch = require('./models/UclMatch');
 // Telegram serveridagi rasmni (isbot / murojaat skrinshoti) ilovaga uzatadi. Faqat adminlar yoki rasm egasi ko'ra oladi
 app.get('/api/file/:fid', ah(async (req, res) => {
   const u = tgUser(req);
   if (!u) return res.status(401).json({ error: 'auth' });
   const fid = String(req.params.fid);
   if (!/^[\w\-]{20,250}$/.test(fid)) return res.status(400).json({ error: 'fail' });
-    const ok = ADMINS.includes(u.id)
+  const [matchChatKeys, uclChatKeys] = await Promise.all([
+    ChatMessage.find({ kind: 'match', fileId: fid }).select('key').lean(),
+    ChatMessage.find({ kind: 'ucl', fileId: fid }).select('key').lean(),
+  ]);
+  const ok = ADMINS.includes(u.id)
     || (await ChatMessage.exists({ kind: 'support', key: String(u.id), fileId: fid }))
     || (await helperCanSee(u.id, fid))
     || (await Match.exists({ 'proofs.fileId': fid, $or: [{ home: u.id }, { away: u.id }] }))
-    || (await Match.exists({
-         _id: { $in: (await ChatMessage.find({ kind: 'match', fileId: fid }).select('key').lean()).map((x) => x.key) },
+    || (matchChatKeys.length > 0 && await Match.exists({
+         _id: { $in: matchChatKeys.map((x) => x.key) },
+         $or: [{ home: u.id }, { away: u.id }],
+       }))
+    || (await UclMatch.exists({ 'proofs.fileId': fid, $or: [{ home: u.id }, { away: u.id }] }))
+    || (uclChatKeys.length > 0 && await UclMatch.exists({
+         _id: { $in: uclChatKeys.map((x) => x.key) },
          $or: [{ home: u.id }, { away: u.id }],
        }));
   if (!ok) return res.status(403).json({ error: 'forbidden' });
@@ -2036,6 +2046,7 @@ const ucl = require('./lib/ucl').mount(app, {
   checkGroup: checkUclGroup, clearGroupCache: clearUclGroupCache, groupId: UCL_GROUP_ID,
   decodeImage, archiveShot, sendToAdmins, notifyAdmins, limits,
   miniAppUrl: MINI_APP_URL, Markup,
+  typingMap, isTyping, touchPresence,
 });   // Chempionlar ligasi (UCL)
 const deadlines = mountDeadlines({ Match, Cup, ChatMessage, LeagueConfig, season, EFL, notify, whoIs, recalc, notifyAdmins });
 

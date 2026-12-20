@@ -1,19 +1,21 @@
 const mongoose = require('mongoose');
 
 // Chempionlar ligasi (UCL) o'yini.
-//   stage: 'league' | 'playin' | 'r32' | 'r16' | 'qf' | 'sf' | 'final'
+//   stage: 'league' | 'playin' | 'r32' | 'r24' | 'r16' | 'r12' | 'qf' | 'qf6' | 'sf' | 'final' | 'final3'
 //   status: 'scheduled' | 'pending' | 'disputed' | 'confirmed'
 const schema = new mongoose.Schema({
   season: { type: Number, required: true },
-  stage: { type: String, enum: ['league', 'playin', 'r32', 'r16', 'qf', 'sf', 'final'], required: true },
+  stage: { type: String, enum: ['league', 'playin', 'r32', 'r24', 'r16', 'r12', 'qf', 'qf6', 'sf', 'final', 'final3'], required: true },
   round: { type: Number, default: 0 },           // lig bosqichi: tur raqami; pley-off: 0
   matchNo: { type: Number, default: null },      // #1, #2 ...
   slot: { type: Number, default: 0 },            // pley-off: juftlik tartibi
-  leg: { type: Number, enum: [1, 2], default: 1 }, // pley-off: 1- yoki 2-o'yin
+  leg: { type: Number, enum: [1, 2, 3], default: 1 }, // pley-off: 1-, 2- yoki hal qiluvchi 3-o'yin
   home: { type: Number, required: true },
   away: { type: Number, required: true },
   hg: { type: Number, default: null },
   ag: { type: Number, default: null },
+  penH: { type: Number, default: null },         // 3-o'yin / 1-o'yinli pley-off penalti gollari (uy)
+  penA: { type: Number, default: null },         // 3-o'yin / 1-o'yinli pley-off penalti gollari (mehmon)
   status: { type: String, enum: ['scheduled', 'pending', 'disputed', 'confirmed'], default: 'scheduled' },
   reportedBy: { type: Number, default: null },
   needsAdmin: { type: Boolean, default: false }, // katta hisob (6+ gol): admin tasdiqlaydi

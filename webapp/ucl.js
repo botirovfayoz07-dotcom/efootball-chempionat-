@@ -6,10 +6,27 @@ window.UclView = (() => {
       title: 'Chempionlar ligasi', season: 'Mavsum',
       backHome: 'Bosh sahifa', backCountries: 'Davlatlar',
       phase: { setup: "Ro'yxatdan o'tish", league: 'Lig bosqichi', playin: "O'tish o'yini (Play-in)", knockout: 'Pley-off', finished: 'Tugagan' },
-      stage: { league: 'Lig bosqichi', playin: 'Play-in', r32: '1/16 final', r16: '1/8 final', qf: 'Chorak final', sf: 'Yarim final', final: 'Final' },
+      stage: { league: 'Lig bosqichi', playin: 'Play-in', r32: '1/16 final', r24: '1/12 final (24 klub)', r16: '1/8 final', r12: '1/6 final (12 klub)', qf: 'Chorak final', qf6: 'Chorak final (6 klub)', sf: 'Yarim final', final: 'Final', final3: 'Final (3 klub — davra)' },
       rStatus: { upcoming: 'Kutilmoqda', open: 'Ochiq', closed: 'Yopiq' },
       mStatus: { scheduled: "O'ynalmagan", pending: 'Tasdiq kutilmoqda', disputed: 'Bahsli', confirmed: 'Tasdiqlangan', adminWait: 'Admin tekshirmoqda (6+)' },
-      champion: 'Chempion', standings: 'Lig jadvali', knockout: 'Play-in va Pley-off', mine: "Mening o'yinlarim", none: "Hali o'yin yo'q",
+      champion: 'Chempion', standings: 'Lig jadvali', final3Title: 'Final jadvali (3 klub — davra)', knockout: 'Play-in va Pley-off', mine: "Joriy tur o'yinlari", none: "Hali o'yin yo'q",
+      restRound: "Bu turda siz dam olasiz (raqib yo'q).",
+      allRoundsDone: "Barcha turlar yakunlandi — keyingi bosqich kutilmoqda.",
+      tabGames: "O'yinlar", tabTable: 'Reyting', tabRules: 'Qoidalar',
+      deciderLeg: "Hal qiluvchi 3-o'yin", penBadge: 'pen.',
+      penHint: "Extra bo'lim va penalti bor (8 minut)",
+      penLbl: 'Penalti hisobi (majburiy)', penMy: 'Sizning pen.', penOpp: 'Raqib pen.',
+      needPen: "Hisob teng! Penalti hisobini teng bo'lmagan holda kiriting",
+      leg3Created: "2 o'yin natijasi teng! Hal qiluvchi 3-o'yin tayinlandi 🔥",
+      rulesTitle: 'Turnir qoidalari',
+      rules: [
+        { ico: '📸', title: 'Skrinshot majburiy', text: "Natija kiritishda o'yin yakunidagi skrinshotni yuklash shart. Skrinshotsiz hisob qabul qilinmaydi." },
+        { ico: '⏱', title: "O'yin vaqti — 8 minut", text: "Har bir match davomiyligi 8 minut bo'lishi kerak." },
+        { ico: '🟢', title: "Guruh bosqichida penalti va extra yo'q", text: "Lig bosqichida qo'shimcha (extra) bo'limlar va penaltilar o'ynalmaydi. Asosiy vaqt teng tugasa, durang sifatida kiritiladi." },
+        { ico: '⚔️', title: "Pley-offda 1–2 o'yinlar", text: "Pley-offdagi dastlabki 2 ta o'yinda (uy/mehmon) ham penalti va extra bo'limlar yo'q. Agar 2 ta o'yinning umumiy gollari teng bo'lsa, 3-hal qiluvchi o'yin o'ynaladi." },
+        { ico: '🔥', title: "3-hal qiluvchi o'yinda extra va penalti bor", text: "3-o'yinda extra bo'lim va penalti yoqiladi. Agar hisob teng tugasa, natija kiritishda penalti sonini ham kiritish majburiy." },
+        { ico: '🏆', title: "Final (3 kishilik davra)", text: "Finalga 3 ta klub chiqqanda ular bir-biri bilan o'zaro o'ynaydi (har biri 2 ta o'yin). Final o'yinlarida ham penalti va extra yo'q — g'olib va 2-o'rin eng ko'p g'alaba/ochko, to'plar farqi, urilgan gollar va o'zaro o'yin bo'yicha aniqlanadi." },
+      ],
       schedule: 'Turlar jadvali (Toshkent)', roundWord: 'tur', legWord: "o'yin",
       centralTitle: 'turning markaziy uchrashuvi',
       notStarted: 'Turnir hali boshlanmagan', err: "Yuklab bo'lmadi",
@@ -32,7 +49,10 @@ window.UclView = (() => {
       roundsChip: 'tur', directChip: "to'g'ridan-to'g'ri", playinChip: 'play-in', deadlineWord: 'Dedlayn',
       twoLegs: "2 o'yinli", oneLeg: "1 o'yinli",
       btnReport: 'Hisob kiritish', btnEdit: 'Hisobni tuzatish', btnConfirm: 'Tasdiqlash', btnReject: "Yolg'on",
-      btnChat: 'Chat', btnTg: 'Telegram', chatTitle: 'O\'yin chati', chatPlaceholder: 'Xabar yoki xona ID...', chatEmpty: 'Hali xabar yo\'q', chatRoom: 'Xona ID',
+      btnChat: 'Chat', btnTg: 'Telegram', chatTitle: "O'yin chati", chatPlaceholder: 'Xabar yozing…', chatEmpty: "Hozircha xabar yo'q. Birinchi bo'lib yozing 👋", chatRoom: 'Xona ID',
+      roomTitle: 'eFootball xona ID si', roomPh: 'Masalan: 123456', roomBad: "Xona ID ni to'g'ri kiriting (3–24 belgi)", roomSent: 'Xona ID yuborildi ✅',
+      copied: 'Nusxalandi ✅', fast: 'Sekinroq yozing 🙂', badImage: 'Rasm yaroqsiz (5 MB gacha)',
+      stTyping: 'yozyapti...', stOnline: '🟢 online', stMin: (m) => `oxirgi marta ${m} daqiqa oldin`, stHr: (h) => `oxirgi marta ${h} soat oldin`, stDate: (d) => `oxirgi marta ${d}`,
       repTitle: 'Hisob kiritish', rejTitle: "E'tiroz bildirish",
       myScore: 'Sizning golingiz', oppScore: 'Raqib goli',
       shotLbl: 'Skrinshot (majburiy)', shotOptLbl: 'Isbot skrinshoti (ixtiyoriy)', noteLbl: 'Izoh (ixtiyoriy)',
@@ -47,10 +67,27 @@ window.UclView = (() => {
       title: 'Champions League', season: 'Season',
       backHome: 'Home', backCountries: 'Countries',
       phase: { setup: 'Registration', league: 'League phase', playin: 'Play-in', knockout: 'Knockout', finished: 'Finished' },
-      stage: { league: 'League phase', playin: 'Play-in', r32: 'Round of 32', r16: 'Round of 16', qf: 'Quarter-finals', sf: 'Semi-finals', final: 'Final' },
+      stage: { league: 'League phase', playin: 'Play-in', r32: 'Round of 32', r24: 'Round of 24', r16: 'Round of 16', r12: 'Round of 12', qf: 'Quarter-finals', qf6: 'Quarter-finals (6)', sf: 'Semi-finals', final: 'Final', final3: 'Final (3-team round-robin)' },
       rStatus: { upcoming: 'Upcoming', open: 'Open', closed: 'Closed' },
       mStatus: { scheduled: 'Not played', pending: 'Awaiting confirm', disputed: 'Disputed', confirmed: 'Confirmed', adminWait: 'Admin review (6+)' },
-      champion: 'Champion', standings: 'League table', knockout: 'Play-in & Knockout', mine: 'My matches', none: 'No matches yet',
+      champion: 'Champion', standings: 'League table', final3Title: 'Final table (3-team round-robin)', knockout: 'Play-in & Knockout', mine: 'Current round matches', none: 'No matches yet',
+      restRound: 'You have a bye this round (no opponent).',
+      allRoundsDone: 'All rounds completed — awaiting next stage.',
+      tabGames: 'Matches', tabTable: 'Standings', tabRules: 'Rules',
+      deciderLeg: 'Decider (Game 3)', penBadge: 'pen.',
+      penHint: 'Extra time & penalties ON (8 min)',
+      penLbl: 'Penalty score (required)', penMy: 'Your pen.', penOpp: 'Opp. pen.',
+      needPen: 'Score is tied! Enter a non-tied penalty score',
+      leg3Created: '2 games tied on aggregate! Decider Game 3 created 🔥',
+      rulesTitle: 'Tournament rules',
+      rules: [
+        { ico: '📸', title: 'Screenshot required', text: 'A screenshot is mandatory when submitting a match result.' },
+        { ico: '⏱', title: 'Match length — 8 minutes', text: 'Every match must be played for 8 minutes.' },
+        { ico: '🟢', title: 'No extra time / penalties in League phase', text: 'Draws stand as drawn in the league phase.' },
+        { ico: '⚔️', title: 'Knockout Games 1 & 2', text: 'No extra time or penalties in Games 1 & 2. If aggregate goals are tied after 2 games, a decider Game 3 is played.' },
+        { ico: '🔥', title: 'Decider Game 3 has extra time & penalties', text: 'If Game 3 ends level, you must also enter the penalty shootout score.' },
+        { ico: '🏆', title: '3-team Final round-robin', text: 'When 3 clubs reach the final, they play each other in a round-robin with no extra time or penalties. Standings decide Champion and Runner-up (pts → GD → goals → H2H).' },
+      ],
       schedule: 'Round schedule (Tashkent)', roundWord: 'round', legWord: 'leg',
       centralTitle: 'round central match',
       notStarted: 'The tournament has not started', err: 'Could not load',
@@ -73,7 +110,10 @@ window.UclView = (() => {
       roundsChip: 'rounds', directChip: 'direct', playinChip: 'play-in', deadlineWord: 'Deadline',
       twoLegs: '2 legs', oneLeg: '1 leg',
       btnReport: 'Enter score', btnEdit: 'Edit score', btnConfirm: 'Confirm', btnReject: 'Dispute',
-      btnChat: 'Chat', btnTg: 'Telegram', chatTitle: 'Match chat', chatPlaceholder: 'Message or room ID...', chatEmpty: 'No messages yet', chatRoom: 'Room ID',
+      btnChat: 'Chat', btnTg: 'Telegram', chatTitle: 'Match chat', chatPlaceholder: 'Type a message…', chatEmpty: 'No messages yet. Say hi first 👋', chatRoom: 'Room ID',
+      roomTitle: 'eFootball room ID', roomPh: 'E.g. 123456', roomBad: 'Enter a valid room ID (3–24 characters)', roomSent: 'Room ID sent ✅',
+      copied: 'Copied ✅', fast: 'Slow down 🙂', badImage: 'Invalid image (up to 5 MB)',
+      stTyping: 'typing...', stOnline: '🟢 online', stMin: (m) => `last seen ${m} min ago`, stHr: (h) => `last seen ${h} hr ago`, stDate: (d) => `last seen ${d}`,
       repTitle: 'Enter score', rejTitle: 'Dispute score',
       myScore: 'Your goals', oppScore: 'Opponent goals',
       shotLbl: 'Screenshot (required)', shotOptLbl: 'Proof screenshot (optional)', noteLbl: 'Note (optional)',
@@ -88,10 +128,27 @@ window.UclView = (() => {
       title: 'Лига чемпионов', season: 'Сезон',
       backHome: 'Главная', backCountries: 'Страны',
       phase: { setup: 'Регистрация', league: 'Лиговый этап', playin: 'Стыковые матчи', knockout: 'Плей-офф', finished: 'Завершён' },
-      stage: { league: 'Лиговый этап', playin: 'Play-in', r32: '1/16 финала', r16: '1/8 финала', qf: '1/4 финала', sf: '1/2 финала', final: 'Финал' },
+      stage: { league: 'Лиговый этап', playin: 'Play-in', r32: '1/16 финала', r24: '1/12 финала (24)', r16: '1/8 финала', r12: '1/6 финала (12)', qf: '1/4 финала', qf6: '1/4 финала (6)', sf: '1/2 финала', final: 'Финал', final3: 'Финал (3 клуба — круг)' },
       rStatus: { upcoming: 'Скоро', open: 'Открыт', closed: 'Закрыт' },
       mStatus: { scheduled: 'Не сыгран', pending: 'Ждёт подтвержд.', disputed: 'Спорный', confirmed: 'Подтверждён', adminWait: 'Проверка админа (6+)' },
-      champion: 'Чемпион', standings: 'Таблица лиги', knockout: 'Play-in и плей-офф', mine: 'Мои матчи', none: 'Матчей пока нет',
+      champion: 'Чемпион', standings: 'Таблица лиги', final3Title: 'Финальная таблица (3 клуба)', knockout: 'Play-in и плей-офф', mine: 'Матчи текущего тура', none: 'Матчей пока нет',
+      restRound: 'В этом туре вы отдыхаете (нет соперника).',
+      allRoundsDone: 'Все туры завершены — ожидается плей-off.',
+      tabGames: 'Матчи', tabTable: 'Рейтинг', tabRules: 'Правила',
+      deciderLeg: 'Решающий 3-й матч', penBadge: 'пен.',
+      penHint: 'Экстра-таймы и пенальти (8 мин)',
+      penLbl: 'Счёт пенальти (обязательно)', penMy: 'Ваши пен.', penOpp: 'Пен. соп.',
+      needPen: 'Ничья! Введите счёт пенальти (не равный)',
+      leg3Created: 'Ничья по сумме 2 матчей! Назначен 3-й матч 🔥',
+      rulesTitle: 'Правила турнира',
+      rules: [
+        { ico: '📸', title: 'Скриншот обязателен', text: 'При вводе результата обязательно загрузите скриншот матча.' },
+        { ico: '⏱', title: 'Длительность матча — 8 минут', text: 'Каждый матч должен длиться 8 минут.' },
+        { ico: '🟢', title: 'Без экстра и пенальти в группе', text: 'На групповом этапе нет дополнительного времени и пенальти.' },
+        { ico: '⚔️', title: 'Плей-офф (1-й и 2-й матчи)', text: 'В первых 2 матчах нет экстра и пенальти. При равенстве голов по сумме назначается 3-й решающий матч.' },
+        { ico: '🔥', title: '3-й матч: экстра и пенальти', text: 'В 3-м матче включены экстра-таймы и пенальти. При ничьей нужно обязательно указать счёт пенальти.' },
+        { ico: '🏆', title: 'Финал (3 клуба по кругу)', text: 'Если в финале 3 клуба, они играют друг с другом без экстра и пенальти. Победитель определяется по очкам, разнице мячей, голам и личной встрече.' },
+      ],
       schedule: 'Расписание туров (Ташкент)', roundWord: 'тур', legWord: 'матч',
       centralTitle: 'центральный матч тура',
       notStarted: 'Турнир ещё не начался', err: 'Не удалось загрузить',
@@ -114,7 +171,10 @@ window.UclView = (() => {
       roundsChip: 'туров', directChip: 'напрямую', playinChip: 'play-in', deadlineWord: 'Дедлайн',
       twoLegs: '2 матча', oneLeg: '1 матч',
       btnReport: 'Ввести счёт', btnEdit: 'Изменить счёт', btnConfirm: 'Подтвердить', btnReject: 'Спор',
-      btnChat: 'Чат', btnTg: 'Telegram', chatTitle: 'Чат матча', chatPlaceholder: 'Сообщение или ID комнаты...', chatEmpty: 'Сообщений пока нет', chatRoom: 'ID комнаты',
+      btnChat: 'Чат', btnTg: 'Telegram', chatTitle: 'Чат матча', chatPlaceholder: 'Напишите сообщение…', chatEmpty: 'Сообщений пока нет. Напишите первым 👋', chatRoom: 'ID комнаты',
+      roomTitle: 'ID комнаты eFootball', roomPh: 'Например: 123456', roomBad: 'Введите корректный ID комнаты (3–24 символа)', roomSent: 'ID комнаты отправлен ✅',
+      copied: 'Скопировано ✅', fast: 'Не так быстро 🙂', badImage: 'Неверное изображение (до 5 МБ)',
+      stTyping: 'печатает...', stOnline: '🟢 онлайн', stMin: (m) => `был(а) ${m} мин назад`, stHr: (h) => `был(а) ${h} ч назад`, stDate: (d) => `был(а) ${d}`,
       repTitle: 'Ввод счёта', rejTitle: 'Оспорить счёт',
       myScore: 'Ваши голы', oppScore: 'Голы соперника',
       shotLbl: 'Скриншот (обязательно)', shotOptLbl: 'Скриншот (необязательно)', noteLbl: 'Комментарий',
@@ -136,7 +196,11 @@ window.UclView = (() => {
   let selClub = null;
   let busy = false;
   let groupMsg = '';
-  let modal = null; // { kind: 'report'|'reject', id, myClub, oppClub, image: '' }
+  let tab = 'games'; // 'games' | 'table' | 'rules'
+  let modal = null; // { kind: 'report'|'reject', id, myClub, oppClub, image: '', allowPen, penMy, penOpp }
+  // Liga uslubidagi katta chat oynasi (bottom-sheet): online holat, typing, rasm yuklash, zoom, xona ID
+  let chatRoot = null, chatTimer = null, chatState = null, lastTyping = 0;
+  const imgCache = new Map();
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const L = () => T[lang] || T.uz;
@@ -383,20 +447,84 @@ window.UclView = (() => {
       </div></section>`;
   }
 
+  function tabsHtml() {
+    const t = L();
+    return `<div class="uc-tabs" role="tablist">
+      <button class="uc-tab${tab === 'games' ? ' on' : ''}" data-uact="tab" data-tab="games" role="tab">⚽ ${esc(t.tabGames)}</button>
+      <button class="uc-tab${tab === 'table' ? ' on' : ''}" data-uact="tab" data-tab="table" role="tab">📊 ${esc(t.tabTable)}</button>
+      <button class="uc-tab${tab === 'rules' ? ' on' : ''}" data-uact="tab" data-tab="rules" role="tab">📜 ${esc(t.tabRules)}</button>
+    </div>`;
+  }
+
+  function rulesHtml() {
+    const t = L();
+    return `<section class="uc-sec">
+      <h3>📜 ${esc(t.rulesTitle)}</h3>
+      <div class="uc-rules">
+        ${(t.rules || []).map((r) => `<div class="uc-rule-card">
+          <span class="uc-rule-ico">${r.ico}</span>
+          <div class="uc-rule-txt"><b>${esc(r.title)}</b><p>${esc(r.text)}</p></div>
+        </div>`).join('')}
+      </div>
+    </section>`;
+  }
+
+  function final3TableHtml(d) {
+    const rows = d.finalStandings || [];
+    if (!rows.length) return '';
+    const t = L(), c = t.cols;
+    const medals = ['🥇', '🥈', '🥉'];
+    return `<section class="uc-sec">
+      <h3>🏆 ${esc(t.final3Title)}</h3>
+      <div class="uc-table-wrap uc-final3-wrap"><table class="uc-table">
+        <thead><tr><th>#</th><th class="l">${esc(t.final3Title)}</th><th>${c.p}</th><th>${c.w}</th><th>${c.d}</th><th>${c.l}</th><th>${c.gd}</th><th>${c.pts}</th></tr></thead>
+        <tbody>${rows.map((r, i) => {
+          const gd = r.gf - r.ga;
+          return `<tr class="${i === 0 ? 'q' : ''}"><td class="pos">${medals[i] || i + 1}</td>
+            <td class="l"><div class="uc-trow">${crest(r.ref, 'uc-crest uc-crest-sm')}<span>${esc(r.name)}</span></div></td>
+            <td>${r.w + r.d + r.l}</td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td>
+            <td class="${gd > 0 ? 'pos-gd' : gd < 0 ? 'neg-gd' : ''}">${gd > 0 ? '+' + gd : gd}</td>
+            <td class="pts">${r.pts}</td></tr>`;
+        }).join('')}</tbody></table></div>
+    </section>`;
+  }
+
   function myCards(d) {
-    const t = L(), list = d.mine || [];
+    const t = L(), all = d.mine || [];
+    // Faqat hozirgi o'ynalishi kerak bo'lgan tur (yoki joriy pley-off bosqichi) ko'rinsin
+    let list = all;
+    if (d.phase === 'league') {
+      if (d.activeRound && d.activeRound > (d.gamesPerPlayer || 0)) {
+        return `<p class="uc-empty">${esc(t.allRoundsDone)}</p>`;
+      }
+      if (d.activeRound >= 1) {
+        list = all.filter((m) => m.stage === 'league' && m.round === d.activeRound);
+        if (!list.length) return `<p class="uc-empty">${esc(t.restRound)}</p>`;
+      }
+    } else if (d.phase === 'playin' || d.phase === 'knockout') {
+      list = all.filter((m) => m.stage === d.stage);
+    } else if (d.phase === 'finished') {
+      list = d.stage ? all.filter((m) => m.stage === d.stage) : all;
+    }
     if (!list.length) return `<p class="uc-empty">${esc(t.none)}</p>`;
     return list.map((m) => {
       const me = m.myRef, op = m.opponentRef;
-      const sc = m.hg != null && m.ag != null ? scoreTxt(m.mine ? m.hg : m.ag, m.mine ? m.ag : m.hg) : t.vs;
+      const penTxt = m.penH != null && m.penA != null
+        ? ` (${t.penBadge} ${m.mine ? m.penH : m.penA}:${m.mine ? m.penA : m.penH})`
+        : '';
+      const sc = m.hg != null && m.ag != null ? `${scoreTxt(m.mine ? m.hg : m.ag, m.mine ? m.ag : m.hg)}${penTxt}` : t.vs;
       const isDone = m.status === 'confirmed';
-      const won = isDone && m.hg != null && m.ag != null && (m.mine ? m.hg > m.ag : m.ag > m.hg);
-      const lost = isDone && m.hg != null && m.ag != null && (m.mine ? m.hg < m.ag : m.ag < m.hg);
+      const myWonPen = m.penH != null && m.penA != null && (m.mine ? m.penH > m.penA : m.penA > m.penH);
+      const myLostPen = m.penH != null && m.penA != null && (m.mine ? m.penH < m.penA : m.penA < m.penH);
+      const won = isDone && m.hg != null && m.ag != null && ((m.mine ? m.hg > m.ag : m.ag > m.hg) || (m.hg === m.ag && myWonPen));
+      const lost = isDone && m.hg != null && m.ag != null && ((m.mine ? m.hg < m.ag : m.ag < m.hg) || (m.hg === m.ag && myLostPen));
       const stKey = m.needsAdmin && m.status === 'pending' ? 'adminWait' : m.status;
       const rBadge = m.stage === 'league' && m.roundStatus
         ? ` · <span class="uc-rst-in ${esc(m.roundStatus)}">${esc(t.rStatus[m.roundStatus] || m.roundStatus)}</span>`
         : '';
-      const legTxt = m.stage !== 'league' && d.knockoutLegs === 2 ? ` · ${m.leg}-${esc(t.legWord)}` : '';
+      const legTxt = m.stage !== 'league' && m.stage !== 'final3' && d.knockoutLegs === 2
+        ? (m.leg === 3 ? ` · 🔥 ${esc(t.deciderLeg)}` : ` · ${m.leg}-${esc(t.legWord)}`)
+        : '';
       const dl = m.stage === 'league' && m.deadline ? ` · ${esc(t.deadlineWord)}: ${fmtTz(m.deadline)}` : '';
       const actions = [];
       if (m.canReport) {
@@ -412,13 +540,14 @@ window.UclView = (() => {
       if (op?.tg) {
         actions.push(`<a class="uc-mbtn tg" href="https://t.me/${esc(op.tg)}" target="_blank" rel="noopener">✈️ ${esc(t.btnTg)}</a>`);
       }
-      return `<div class="uc-match ${won ? 'won' : lost ? 'lost' : ''}">
+      return `<div class="uc-match ${won ? 'won' : lost ? 'lost' : ''}${m.leg === 3 ? ' leg3' : ''}">
         <div class="uc-match-tag">${esc(stageLbl(m.stage))}${m.round ? ` · ${m.round}-${esc(t.roundWord)}` : ''}${legTxt}${m.matchNo ? ` · #${m.matchNo}` : ''}${rBadge}${dl}</div>
         <div class="uc-match-row">
           <div class="uc-side">${crest(me)}<b>${esc(me?.club || '')}</b><small>${esc(me?.user || '')}</small></div>
           <div class="uc-score ${m.hg != null ? '' : 'uc-vs'}">${esc(sc)}</div>
           <div class="uc-side">${crest(op)}<b>${esc(op?.club || '')}</b><small>${esc(op?.user || '')}</small></div>
         </div>
+        ${m.allowPen ? `<div class="uc-pen-note">⚡ ${esc(t.penHint)}</div>` : ''}
         <div class="uc-match-st ${esc(m.status)}">${esc(t.mStatus[stKey] || '')}</div>
         ${actions.length ? `<div class="uc-match-acts">${actions.join('')}</div>` : ''}
       </div>`;
@@ -446,16 +575,20 @@ window.UclView = (() => {
   }
 
   function bracket(d) {
-    const stages = ['playin', 'r32', 'r16', 'qf', 'sf', 'final'], ko = d.knockout || [];
+    const stages = ['playin', 'r32', 'r24', 'r16', 'r12', 'qf', 'qf6', 'sf', 'final', 'final3'], ko = d.knockout || [];
     const cols = stages.map((st) => {
       const ms = ko.filter((m) => m.stage === st);
       if (!ms.length) return '';
-      return `<div class="uc-col"><div class="uc-col-h">${esc(stageLbl(st))}</div>${ms.map((m) => `
-        <div class="uc-ko">
-          ${d.knockoutLegs === 2 && st !== 'final' ? `<div class="uc-ko-leg">${m.leg}-${esc(L().legWord)}</div>` : ''}
-          <div class="uc-ko-team ${m.hg != null && m.ag != null && m.hg > m.ag ? 'w' : ''}">${crest(m.homeRef, 'uc-crest uc-crest-sm')}<span>${esc(m.homeRef?.club || m.home)}</span><b>${m.hg ?? '–'}</b></div>
-          <div class="uc-ko-team ${m.hg != null && m.ag != null && m.ag > m.hg ? 'w' : ''}">${crest(m.awayRef, 'uc-crest uc-crest-sm')}<span>${esc(m.awayRef?.club || m.away)}</span><b>${m.ag ?? '–'}</b></div>
-        </div>`).join('')}</div>`;
+      return `<div class="uc-col"><div class="uc-col-h">${esc(stageLbl(st))}</div>${ms.map((m) => {
+        const hasPen = m.penH != null && m.penA != null;
+        const hw = m.hg != null && m.ag != null && (m.hg > m.ag || (m.hg === m.ag && hasPen && m.penH > m.penA));
+        const aw = m.hg != null && m.ag != null && (m.ag > m.hg || (m.hg === m.ag && hasPen && m.penA > m.penH));
+        return `<div class="uc-ko${m.leg === 3 ? ' leg3' : ''}">
+          ${d.knockoutLegs === 2 && st !== 'final' && st !== 'final3' ? `<div class="uc-ko-leg">${m.leg === 3 ? `🔥 ${esc(L().deciderLeg)}` : `${m.leg}-${esc(L().legWord)}`}</div>` : ''}
+          <div class="uc-ko-team ${hw ? 'w' : ''}">${crest(m.homeRef, 'uc-crest uc-crest-sm')}<span>${esc(m.homeRef?.club || m.home)}</span><b>${m.hg ?? '–'}${hasPen ? ` (${m.penH})` : ''}</b></div>
+          <div class="uc-ko-team ${aw ? 'w' : ''}">${crest(m.awayRef, 'uc-crest uc-crest-sm')}<span>${esc(m.awayRef?.club || m.away)}</span><b>${m.ag ?? '–'}${hasPen ? ` (${m.penA})` : ''}</b></div>
+        </div>`;
+      }).join('')}</div>`;
     }).join('');
     return cols ? `<div class="uc-bracket">${cols}</div>` : '';
   }
@@ -464,43 +597,29 @@ window.UclView = (() => {
     if (!modal) return '';
     const t = L();
     if (modal.kind === 'report') {
+      const showPen = modal.allowPen && modal.my !== '' && modal.opp !== '' && Number(modal.my) === Number(modal.opp);
       return `<div class="uc-modal" id="ucModal"><div class="uc-modal-box">
         <h3>${esc(t.repTitle)}</h3>
         <div class="uc-modal-vs"><span>${esc(modal.myClub)}</span><b>VS</b><span>${esc(modal.oppClub)}</span></div>
+        ${modal.allowPen ? `<div class="uc-pen-note" style="margin-bottom:10px;">⚡ ${esc(t.penHint)}</div>` : ''}
         <div class="uc-modal-scores">
           <label>${esc(t.myScore)}<input id="ucMyG" type="number" inputmode="numeric" min="0" max="99" value="${esc(modal.my ?? '')}"></label>
           <span>:</span>
           <label>${esc(t.oppScore)}<input id="ucOppG" type="number" inputmode="numeric" min="0" max="99" value="${esc(modal.opp ?? '')}"></label>
         </div>
+        ${modal.allowPen ? `<div id="ucPenBox" class="uc-pen-box" style="${showPen ? '' : 'display:none;'}">
+          <div class="uc-pen-lbl">⚽ ${esc(t.penLbl)}</div>
+          <div class="uc-modal-scores" style="margin-bottom:0;">
+            <label>${esc(t.penMy)}<input id="ucPenMy" type="number" inputmode="numeric" min="0" max="99" value="${esc(modal.penMy ?? '')}"></label>
+            <span>:</span>
+            <label>${esc(t.penOpp)}<input id="ucPenOpp" type="number" inputmode="numeric" min="0" max="99" value="${esc(modal.penOpp ?? '')}"></label>
+          </div>
+        </div>` : ''}
         <label class="uc-file-lbl">📸 ${esc(t.shotLbl)}<input id="ucShot" type="file" accept="image/*"></label>
         <div id="ucShotInfo" class="uc-shot-info">${modal.image ? '✅ Tayyor' : ''}</div>
         <div class="uc-modal-btns">
           <button class="uc-mbtn" data-uact="m-close">${esc(t.cancel)}</button>
           <button class="uc-mbtn pri" data-uact="m-send-report" ${busy ? 'disabled' : ''}>${esc(t.send)}</button>
-        </div>
-      </div></div>`;
-    }
-    if (modal.kind === 'chat') {
-      const list = modal.messages || [];
-      const body = modal.loading
-        ? `<p class="uc-chat-empty">…</p>`
-        : list.length
-          ? list.map((x) => `<div class="uc-cmsg ${x.mine ? 'me' : 'op'}${x.type === 'room' ? ' room' : ''}">
-              <span>${x.type === 'room' ? `🎮 ${esc(t.chatRoom)}: <b>${esc(x.text)}</b>` : esc(x.text)}</span>
-              <small>${x.at ? fmtTz(x.at) : ''}</small>
-            </div>`).join('')
-          : `<p class="uc-chat-empty">${esc(t.chatEmpty)}</p>`;
-      return `<div class="uc-modal" id="ucModal"><div class="uc-modal-box uc-chat-box">
-        <div class="uc-chat-head">
-          <h3>${esc(t.chatTitle)}</h3>
-          <button class="uc-chat-x" data-uact="m-close" aria-label="Close">×</button>
-        </div>
-        <div class="uc-modal-vs"><span>${esc(modal.myClub)}</span><b>VS</b><span>${esc(modal.oppClub)}</span></div>
-        <div class="uc-chat-list" id="ucChatList">${body}</div>
-        <div class="uc-chat-inp">
-          <input id="ucChatTxt" type="text" maxlength="1000" placeholder="${esc(t.chatPlaceholder)}">
-          <button class="uc-mbtn" data-uact="m-send-chat" data-type="room" title="${esc(t.chatRoom)}" ${busy ? 'disabled' : ''}>🎮</button>
-          <button class="uc-mbtn pri" data-uact="m-send-chat" data-type="text" ${busy ? 'disabled' : ''}>➤</button>
         </div>
       </div></div>`;
     }
@@ -530,15 +649,26 @@ window.UclView = (() => {
       else root.innerHTML = `<div class="uc-wrap">${countriesHtml(d)}</div>`;
       return;
     }
+    let bodyHtml = '';
+    if (tab === 'table') {
+      bodyHtml = `${final3TableHtml(d)}<section class="uc-sec"><h3>${esc(t.standings)}</h3>${table(d)}</section>`;
+    } else if (tab === 'rules') {
+      bodyHtml = rulesHtml();
+    } else {
+      const roundBadge = d.phase === 'league' && d.activeRound >= 1 && d.activeRound <= (d.gamesPerPlayer || 0)
+        ? ` · ${d.activeRound}-${esc(t.roundWord)}`
+        : (d.stage ? ` · ${esc(stageLbl(d.stage))}` : '');
+      bodyHtml = `${centralCardHtml(d)}
+        <section class="uc-sec"><h3>${esc(t.mine)}${roundBadge}</h3><div class="uc-mine">${myCards(d)}</div></section>
+        ${final3TableHtml(d)}
+        ${(d.knockout || []).length ? `<section class="uc-sec"><h3>${esc(t.knockout)}</h3>${bracket(d)}</section>` : ''}`;
+    }
     root.innerHTML = `<div class="uc-wrap">
       ${backBtn()}
       ${hero(d)}
       ${champion(d)}
-      ${centralCardHtml(d)}
-      <section class="uc-sec"><h3>${esc(t.mine)}</h3><div class="uc-mine">${myCards(d)}</div></section>
-      ${scheduleHtml(d)}
-      <section class="uc-sec"><h3>${esc(t.standings)}</h3>${table(d)}</section>
-      ${(d.knockout || []).length ? `<section class="uc-sec"><h3>${esc(t.knockout)}</h3>${bracket(d)}</section>` : ''}
+      ${tabsHtml()}
+      ${bodyHtml}
     </div>${modalHtml()}`;
   }
 
@@ -602,9 +732,21 @@ window.UclView = (() => {
     const my = Number(root.querySelector('#ucMyG')?.value);
     const opp = Number(root.querySelector('#ucOppG')?.value);
     if (!Number.isInteger(my) || !Number.isInteger(opp) || my < 0 || opp < 0 || my > 99 || opp > 99) return toastFn(t.badScore);
+    const payload = { my, opp, image: modal.image };
+    if (modal.allowPen && my === opp) {
+      const pMyRaw = root.querySelector('#ucPenMy')?.value;
+      const pOppRaw = root.querySelector('#ucPenOpp')?.value;
+      const penMy = pMyRaw === '' ? NaN : Number(pMyRaw);
+      const penOpp = pOppRaw === '' ? NaN : Number(pOppRaw);
+      if (!Number.isInteger(penMy) || !Number.isInteger(penOpp) || penMy < 0 || penOpp < 0 || penMy > 99 || penOpp > 99 || penMy === penOpp) {
+        return toastFn(t.needPen);
+      }
+      payload.penMy = penMy;
+      payload.penOpp = penOpp;
+    }
     if (!modal.image) return toastFn(t.needShot);
     busy = true;
-    const r = await post(`/api/ucl/matches/${modal.id}/report`, { my, opp, image: modal.image });
+    const r = await post(`/api/ucl/matches/${modal.id}/report`, payload);
     busy = false;
     if (r.ok) {
       modal = null;
@@ -612,7 +754,7 @@ window.UclView = (() => {
       toastFn(r.needsAdmin ? t.repAdminOk : t.repOk);
       await load();
     } else {
-      toastFn(r.error === 'draw' ? t.drawErr : r.error === 'deadline' ? t.dlErr : r.error === 'needShot' ? t.needShot : t.fail);
+      toastFn(r.error === 'needPen' ? t.needPen : r.error === 'draw' ? t.drawErr : r.error === 'deadline' ? t.dlErr : r.error === 'needShot' ? t.needShot : t.fail);
     }
   }
 
@@ -630,37 +772,215 @@ window.UclView = (() => {
     } else toastFn(t.fail);
   }
 
-  async function openChat(mid) {
-    const m = (data?.mine || []).find((x) => x.id === mid);
-    if (!m) return;
-    modal = { kind: 'chat', id: m.id, myClub: m.myRef?.club || '', oppClub: m.opponentRef?.club || '', messages: [], loading: true };
-    render();
-    const r = await api(`/api/ucl/matches/${mid}/chat`);
-    if (modal && modal.kind === 'chat' && modal.id === mid) {
-      modal.loading = false;
-      modal.messages = r.ok ? (r.messages || []) : [];
-      m.unread = 0;
-      render();
-      const box = root.querySelector('#ucChatList');
-      if (box) box.scrollTop = box.scrollHeight;
+  // ——— Liga uslubidagi katta chat oynasi (bottom-sheet): online, yozyapti..., rasm, zoom, xona ID ———
+  const chatHm = (d) => new Date(d).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const chatStatusText = (o) => {
+    const t = L();
+    if (!o) return '';
+    if (o.typing) return t.stTyping;
+    if (!o.lastSeen) return '';
+    const m = Math.round((Date.now() - new Date(o.lastSeen).getTime()) / 60000);
+    if (m < 2) return t.stOnline;
+    if (m < 60) return t.stMin(m);
+    if (m < 1440) return t.stHr(Math.round(m / 60));
+    return t.stDate(new Date(o.lastSeen).toLocaleDateString('uz-UZ'));
+  };
+  function compressChatImg(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img')); };
+      img.src = url;
+    });
+  }
+  async function loadChatImgs(box) {
+    for (const im of box.querySelectorAll('img[data-fid]:not([data-ok])')) {
+      im.dataset.ok = '1';
+      const fid = im.dataset.fid;
+      if (!imgCache.has(fid)) {
+        try {
+          const r = await fetch('/api/file/' + encodeURIComponent(fid), { headers: { 'x-init-data': tg?.initData || '' } });
+          if (!r.ok) throw 0;
+          imgCache.set(fid, URL.createObjectURL(await r.blob()));
+        } catch (_) { im.alt = '⚠️'; continue; }
+      }
+      im.src = imgCache.get(fid);
     }
   }
-
-  async function doSendChat(type = 'text') {
-    if (!modal || modal.kind !== 'chat' || busy) return;
-    const inp = root.querySelector('#ucChatTxt');
-    const text = String(inp?.value || '').trim();
-    if (!text) return;
-    busy = true;
-    const r = await post(`/api/ucl/matches/${modal.id}/chat`, { text, type });
-    busy = false;
-    if (r.ok && r.message) {
-      modal.messages = [...(modal.messages || []), r.message];
-      render();
-      const box = root.querySelector('#ucChatList');
-      if (box) box.scrollTop = box.scrollHeight;
-      root.querySelector('#ucChatTxt')?.focus();
-    } else toastFn(L().fail);
+  function zoomChatImg(src) {
+    if (!src) return;
+    const d = document.createElement('div');
+    d.className = 'm-light';
+    d.innerHTML = `<img src="${src}" alt="">`;
+    d.onclick = () => d.remove();
+    document.body.appendChild(d);
+  }
+  const chatMsgHtml = (x) => {
+    const cls = x.mine ? 'me' : 'op';
+    if (x.type === 'room') {
+      return `<div class="m-b ${cls} room">🎮 ${esc(L().chatRoom)}: <b>${esc(x.text)}</b> <button class="m-copy" data-uc="copy" data-v="${esc(x.text)}">📋</button><small>${chatHm(x.at)}</small></div>`;
+    }
+    return `<div class="m-b ${cls}">${x.fileId ? `<img class="m-img" data-fid="${esc(x.fileId)}" data-uc="zoom" alt="">` : ''}${x.text ? `<span>${esc(x.text)}</span>` : ''}<small>${chatHm(x.at)}${x.mine ? `<i class="m-tick${x.read ? ' read' : ''}">${x.read ? '✓✓' : '✓'}</i>` : ''}</small></div>`;
+  };
+  function typingPing() {
+    if (!chatState || chatState.mode !== 'chat' || Date.now() - lastTyping < 3000) return;
+    lastTyping = Date.now();
+    post(`/api/ucl/matches/${chatState.m.id}/typing`, {}).catch(() => {});
+  }
+  function showChatSheet(inner) {
+    if (!chatRoot) {
+      chatRoot = document.createElement('div');
+      chatRoot.id = 'uclChatSheet';
+      chatRoot.className = 'msheet-root';
+      chatRoot.addEventListener('click', onChatClick);
+      chatRoot.addEventListener('change', onChatChange);
+      chatRoot.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && e.target.id === 'ucChatText') { e.preventDefault(); chatSend(); }
+        if (e.key === 'Enter' && e.target.id === 'ucRoomInp') { e.preventDefault(); roomSend(); }
+      });
+      chatRoot.addEventListener('input', (e) => {
+        if (e.target.id === 'ucChatText') typingPing();
+      });
+      document.body.appendChild(chatRoot);
+    }
+    chatRoot.innerHTML = `<div class="msheet-bg" data-uc="close"></div><div class="msheet chat ucl-chat"><i class="msheet-handle"></i><button class="msheet-x" data-uc="close">✕</button>${inner}</div>`;
+  }
+  function closeChat(reloadAfter = true) {
+    clearInterval(chatTimer); chatTimer = null;
+    const had = !!chatState;
+    chatRoot?.remove(); chatRoot = null; chatState = null;
+    if (had && reloadAfter) load();
+  }
+  async function refreshChat(force) {
+    if (!chatRoot || !chatState || chatState.mode !== 'chat') return;
+    const r = await api(`/api/ucl/matches/${chatState.m.id}/chat`);
+    if (!r.ok || !chatRoot || !chatState || chatState.mode !== 'chat') return;
+    if (r.opp) {
+      chatState.opp = r.opp;
+      const stEl = chatRoot.querySelector('#ucChatSt');
+      if (stEl) {
+        const txt = chatStatusText(r.opp);
+        stEl.textContent = txt;
+        stEl.classList.toggle('typing', !!r.opp.typing);
+        stEl.classList.toggle('online', !r.opp.typing && txt === L().stOnline);
+      }
+      const avEl = chatRoot.querySelector('#ucChatAv');
+      if (avEl && r.opp.photo && !avEl.dataset.photo) {
+        avEl.dataset.photo = '1';
+        avEl.innerHTML = `<img src="${esc(r.opp.photo)}" alt="">`;
+      }
+    }
+    const msgs = r.messages || [];
+    const sig = msgs.length + ':' + (msgs[msgs.length - 1]?.id || '') + ':' + msgs.filter((x) => x.mine && x.read).length;
+    if (!force && sig === chatState.sig) return;
+    chatState.sig = sig;
+    const box = chatRoot.querySelector('#ucChatMsgs');
+    if (!box) return;
+    const near = force || box.scrollHeight - box.scrollTop - box.clientHeight < 90;
+    box.innerHTML = msgs.length ? msgs.map(chatMsgHtml).join('') : `<p class="m-empty">${esc(L().chatEmpty)}</p>`;
+    if (near) box.scrollTop = box.scrollHeight;
+    loadChatImgs(box);
+  }
+  function openChat(mid) {
+    const m = (data?.mine || []).find((x) => x.id === mid);
+    if (!m) return;
+    m.unread = 0;
+    chatState = { mode: 'chat', m, image: null, sig: '', opp: null };
+    const t = L();
+    const opName = m.opponentRef?.club || m.opponent || '—';
+    const opUser = m.opponentRef?.user || '';
+    const initCh = (opUser || opName || '?').replace('@', '')[0] || '?';
+    const head = `<div class="m-head">
+      <span class="m-av" id="ucChatAv">${esc(initCh)}</span>
+      <div style="flex:1;">
+        <b>${esc(opName)}${m.matchNo ? ` <span style="background:rgba(34,197,94,0.2);color:#4ade80;font-size:11px;padding:1px 6px;border-radius:4px;font-weight:700;">#${m.matchNo}</span>` : ''}</b>
+        <small>${esc(opUser)}</small>
+        <small class="m-st" id="ucChatSt"></small>
+      </div>
+      <button class="m-ic" data-uc="room-open" title="${esc(t.chatRoom)}" style="margin-right:34px;">🎮</button>
+    </div>`;
+    showChatSheet(`${head}
+      <div class="m-msgs" id="ucChatMsgs"><p class="m-empty">…</p></div>
+      <div id="ucChatPrev" class="m-prev"></div>
+      <div class="m-send">
+        <button class="m-ic" data-uc="shot" aria-label="📎">📎</button>
+        <input id="ucChatText" type="text" maxlength="800" placeholder="${esc(t.chatPlaceholder)}" autocomplete="off">
+        <button class="m-ic go" data-uc="chat-send" aria-label="send">➤</button>
+      </div>
+      <input type="file" id="ucChatFile" accept="image/*" hidden>`);
+    refreshChat(true);
+    clearInterval(chatTimer);
+    chatTimer = setInterval(() => refreshChat(false), 2500);
+  }
+  function openRoomSheet() {
+    if (!chatState) return;
+    clearInterval(chatTimer); chatTimer = null;
+    chatState = { ...chatState, mode: 'room' };
+    const t = L();
+    showChatSheet(`<h3>${esc(t.roomTitle)}</h3>
+      <input class="m-room" id="ucRoomInp" maxlength="24" placeholder="${esc(t.roomPh)}" autocomplete="off">
+      <button class="m-primary" data-uc="room-send">${esc(t.send)}</button>
+      <button class="m-ghost" data-uc="back-chat">‹ ${esc(t.chatTitle)}</button>`);
+    chatRoot.querySelector('#ucRoomInp')?.focus();
+  }
+  async function roomSend() {
+    if (!chatState) return;
+    const t = L();
+    const v = String(chatRoot?.querySelector('#ucRoomInp')?.value || '').trim();
+    if (!/^[A-Za-z0-9\-]{3,24}$/.test(v)) return toastFn(t.roomBad);
+    const r = await post(`/api/ucl/matches/${chatState.m.id}/chat`, { type: 'room', text: v });
+    if (!r.ok) return toastFn(t[r.error] || t.fail);
+    tg?.HapticFeedback?.notificationOccurred('success');
+    toastFn(t.roomSent);
+    openChat(chatState.m.id);
+  }
+  async function chatSend() {
+    if (!chatState || chatState.mode !== 'chat') return;
+    const inp = chatRoot?.querySelector('#ucChatText');
+    if (!inp) return;
+    const text = inp.value.trim();
+    const image = chatState.image;
+    if (!text && !image) return;
+    inp.value = '';
+    chatState.image = null;
+    const pv = chatRoot.querySelector('#ucChatPrev');
+    if (pv) pv.innerHTML = '';
+    const r = await post(`/api/ucl/matches/${chatState.m.id}/chat`, { text, image: image || '' });
+    if (!r.ok) {
+      inp.value = text;
+      chatState.image = image;
+      if (pv && image) pv.innerHTML = `<img src="${image}" alt=""><button data-uc="shot-del">✕</button>`;
+      return toastFn(L()[r.error] || L().fail);
+    }
+    refreshChat(true);
+  }
+  async function onChatChange(e) {
+    if (e.target.id !== 'ucChatFile' || !chatState) return;
+    const f = e.target.files?.[0];
+    e.target.value = '';
+    if (!f) return;
+    try { chatState.image = await compressChatImg(f); } catch (_) { return toastFn(L().badImage); }
+    const pv = chatRoot?.querySelector('#ucChatPrev');
+    if (pv) pv.innerHTML = `<img src="${chatState.image}" alt=""><button data-uc="shot-del">✕</button>`;
+  }
+  function onChatClick(e) {
+    const b = e.target.closest('[data-uc]');
+    if (!b) return;
+    const a = b.dataset.uc;
+    if (a === 'close') closeChat(true);
+    else if (a === 'shot') chatRoot?.querySelector('#ucChatFile')?.click();
+    else if (a === 'shot-del') { if (chatState) chatState.image = null; const pv = chatRoot?.querySelector('#ucChatPrev'); if (pv) pv.innerHTML = ''; }
+    else if (a === 'chat-send') chatSend();
+    else if (a === 'room-open') openRoomSheet();
+    else if (a === 'room-send') roomSend();
+    else if (a === 'back-chat' && chatState) openChat(chatState.m.id);
+    else if (a === 'copy') { navigator.clipboard?.writeText(b.dataset.v).then(() => toastFn(L().copied)).catch(() => {}); }
+    else if (a === 'zoom') zoomChatImg(b.src);
   }
 
   async function doConfirmMatch(id) {
@@ -670,12 +990,16 @@ window.UclView = (() => {
     busy = false;
     if (r.ok) {
       tg?.HapticFeedback?.notificationOccurred('success');
-      toastFn(L().confOk);
+      toastFn(r.leg3Created ? L().leg3Created : L().confOk);
       await load();
     } else toastFn(L().fail);
   }
 
   function goBack() {
+    if (chatState) {
+      if (chatState.mode === 'room') { openChat(chatState.m.id); return true; }
+      closeChat(true); return true;
+    }
     if (modal) { modal = null; render(); return true; }
     if (data && data.groupOk !== false && data.phase === 'setup' && !data.myReg && regView === 'country') {
       regView = 'countries'; curCountry = null; selClub = null;
@@ -696,11 +1020,17 @@ window.UclView = (() => {
         if (info) info.textContent = dataUrl ? '✅ Yuklandi' : '';
       }
     });
-    root.addEventListener('keydown', (e) => {
-      if (e.target.id === 'ucChatTxt' && e.key === 'Enter') {
-        e.preventDefault();
-        doSendChat('text');
+    root.addEventListener('input', (e) => {
+      if ((e.target.id === 'ucMyG' || e.target.id === 'ucOppG') && modal && modal.kind === 'report' && modal.allowPen) {
+        const myV = root.querySelector('#ucMyG')?.value ?? '';
+        const oppV = root.querySelector('#ucOppG')?.value ?? '';
+        modal.my = myV;
+        modal.opp = oppV;
+        const box = root.querySelector('#ucPenBox');
+        if (box) box.style.display = (myV !== '' && oppV !== '' && Number(myV) === Number(oppV)) ? '' : 'none';
       }
+      if (e.target.id === 'ucPenMy' && modal) modal.penMy = e.target.value;
+      if (e.target.id === 'ucPenOpp' && modal) modal.penOpp = e.target.value;
     });
     root.addEventListener('click', (e) => {
       if (e.target.id === 'ucModal') { modal = null; render(); return; }
@@ -712,13 +1042,19 @@ window.UclView = (() => {
             history.replaceState(null, '', location.pathname + location.search);
             window.dispatchEvent(new HashChangeEvent('hashchange'));
           }
+        } else if (a === 'tab') {
+          const next = actEl.dataset.tab;
+          if (next === 'games' || next === 'table' || next === 'rules') {
+            tg?.HapticFeedback?.selectionChanged();
+            tab = next;
+            render();
+          }
         } else if (a === 'register') doRegister();
         else if (a === 'leave') doLeave();
         else if (a === 'check-group') doCheckGroup();
         else if (a === 'm-close') { modal = null; render(); }
         else if (a === 'm-send-report') doSendReport();
         else if (a === 'm-send-reject') doSendReject();
-        else if (a === 'm-send-chat') doSendChat(actEl.dataset.type || 'text');
         else if (a === 'open-chat') openChat(actEl.dataset.mid);
         else if (a === 'confirm-match') doConfirmMatch(actEl.dataset.mid);
         else if (a === 'open-report' || a === 'open-reject') {
@@ -731,6 +1067,9 @@ window.UclView = (() => {
             oppClub: m.opponentRef?.club || '',
             my: m.hg != null ? (m.mine ? m.hg : m.ag) : '',
             opp: m.hg != null ? (m.mine ? m.ag : m.hg) : '',
+            allowPen: !!m.allowPen,
+            penMy: m.penH != null ? (m.mine ? m.penH : m.penA) : '',
+            penOpp: m.penH != null ? (m.mine ? m.penA : m.penH) : '',
             image: '',
           };
           render();
@@ -773,7 +1112,8 @@ window.UclView = (() => {
   }
   function leave() {
     if (root) root.hidden = true;
-    regView = 'countries'; curCountry = null; selClub = null; groupMsg = ''; modal = null;
+    closeChat(false);
+    regView = 'countries'; curCountry = null; selClub = null; groupMsg = ''; modal = null; tab = 'games';
   }
   return { show, leave, back: goBack };
 })();
