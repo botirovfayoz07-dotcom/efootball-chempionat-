@@ -391,32 +391,52 @@ const UCL_GROUP_URL = (process.env.UCL_GROUP_URL || '').trim();
 const uclGroupCache = new Map();   // userId -> { res, at }
 const uclLeftWarned = new Set();   // guruhdan chiqib ketgani adminga xabar qilingan userlar
 const UclState = require('./models/UclState');
+const clearUclGroupCache = (userId) => {
+  const id = Number(userId);
+  if (Number.isInteger(id)) {
+    uclGroupCache.delete(id);
+    uclLeftWarned.delete(id);
+  }
+};
 async function checkUclGroup(userId, fresh = false) {
+  const uid = Number(userId);
   if (!UCL_GROUP_ID) return { ok: true, required: false, url: UCL_GROUP_URL };
-  if (ADMINS.includes(Number(userId))) return { ok: true, required: true, url: UCL_GROUP_URL };
-  const hit = uclGroupCache.get(userId);
+  if (ADMINS.includes(uid)) return { ok: true, required: true, url: UCL_GROUP_URL };
+  const hit = uclGroupCache.get(uid);
   if (!fresh && hit && Date.now() - hit.at < (hit.res.ok ? 30000 : 5000)) return hit.res;
+
+  // Admin oq ro'yxatiga qo'shilgan foydalanuvchilar guruhda bo'lmasa ham kira oladi
+  try {
+    const whitelisted = await UclState.exists({ season, allowedUsers: uid });
+    if (whitelisted) {
+      uclLeftWarned.delete(uid);
+      const res = { ok: true, required: true, whitelisted: true, url: UCL_GROUP_URL };
+      uclGroupCache.set(uid, { res, at: Date.now() });
+      return res;
+    }
+  } catch (_) { /* DB tekshiruvi muvaffaqiyatsiz bo'lsa guruh tekshiruviga o'tamiz */ }
+
   let ok = false;
   try {
-    const m = await bot.telegram.getChatMember(UCL_GROUP_ID, userId);
+    const m = await bot.telegram.getChatMember(UCL_GROUP_ID, uid);
     ok = ['member', 'administrator', 'creator'].includes(m.status) || (m.status === 'restricted' && m.is_member);
   } catch (e) {
     console.error('UCL guruh a\'zoligi tekshiruvi:', UCL_GROUP_ID, e.message);
     ok = false;
   }
-  if (!ok && !uclLeftWarned.has(Number(userId))) {
+  if (!ok && !uclLeftWarned.has(uid)) {
     try {
-      const active = await UclState.exists({ season, phase: { $in: ['league', 'playin', 'knockout'] }, participants: Number(userId) });
+      const active = await UclState.exists({ season, phase: { $in: ['league', 'playin', 'knockout'] }, participants: uid });
       if (active) {
-        uclLeftWarned.add(Number(userId));
-        notifyAdmins(`⚠️ UCL o'yinchisi (${userId}) guruhdan chiqib ketgan! Admin panel → Chempionlar ligasi bo'limidan almashtirishingiz mumkin.`);
+        uclLeftWarned.add(uid);
+        notifyAdmins(`⚠️ UCL o'yinchisi (${uid}) guruhdan chiqib ketgan! Admin panel → Chempionlar ligasi bo'limidan almashtirishingiz yoki oq ro'yxatga qo'shishingiz mumkin.`);
       }
     } catch (_) { /* ignore */ }
   } else if (ok) {
-    uclLeftWarned.delete(Number(userId));
+    uclLeftWarned.delete(uid);
   }
   const res = { ok, required: true, url: UCL_GROUP_URL };
-  uclGroupCache.set(userId, { res, at: Date.now() });
+  uclGroupCache.set(uid, { res, at: Date.now() });
   return res;
 }
 
@@ -2013,7 +2033,7 @@ registerAdminExtra(app, { adminOnly, ah, bot, season, EFL, Markup, MINI_APP_URL 
 const cupApi = require('./lib/cup-api')(app, { tgUser, ah, adminOnly, season, notifyAdmins });
 const ucl = require('./lib/ucl').mount(app, {
   tgUser, ah, adminOnly, season, alert, bot,
-  checkGroup: checkUclGroup, groupId: UCL_GROUP_ID,
+  checkGroup: checkUclGroup, clearGroupCache: clearUclGroupCache, groupId: UCL_GROUP_ID,
   decodeImage, archiveShot, sendToAdmins, notifyAdmins, limits,
 });   // Chempionlar ligasi (UCL)
 const deadlines = mountDeadlines({ Match, Cup, ChatMessage, LeagueConfig, season, EFL, notify, whoIs, recalc, notifyAdmins });

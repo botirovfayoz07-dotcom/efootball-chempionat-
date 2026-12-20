@@ -20,6 +20,7 @@ const schema = new mongoose.Schema({
   centralByRound: { type: mongoose.Schema.Types.Mixed, default: {} }, // { "2": "<matchId>" }
   champion: { type: Number, default: null },
   trophyAwarded: { type: Boolean, default: false },
+  allowedUsers: { type: [Number], default: [] },   // guruhda bo'lmasa ham UCL ga kirishga ruxsat berilgan userlar (admin oq ro'yxati)
   updatedAt: { type: Date, default: Date.now },
 });
 

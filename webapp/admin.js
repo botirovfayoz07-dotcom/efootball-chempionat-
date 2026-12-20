@@ -1000,6 +1000,25 @@ window.AdminView = (() => {
     }
     h += '</div>';
 
+    // Guruhda bo'lmasa ham UCL ga kirishga ruxsat berilganlar (oq ro'yxat)
+    const allowed = d.allowedUsers || [];
+    h += `<div class="g-card ad-lg" style="margin-top:12px;">
+      <b>🎟 Guruhsiz kirish ruxsati (Oq ro'yxat: ${allowed.length})</b>
+      <p class="ad-hint" style="margin:4px 0 8px;">Bu yerga qo'shilgan foydalanuvchilar Telegram guruhda bo'lmasa ham Chempionlar ligasiga kirishi, ro'yxatdan o'tishi va o'ynashi mumkin.</p>
+      <div class="ad-row" style="gap:6px;flex-wrap:wrap;">
+        <input id="ucl-allow-inp" type="text" placeholder="@username yoki Telegram ID" style="flex:1;min-width:160px;">
+        <button class="ad-btn ok sm" data-act="ucl-allow-add">➕ Ruxsat berish</button>
+      </div>
+      ${allowed.length
+        ? `<div style="margin-top:8px;display:grid;gap:6px;max-height:220px;overflow:auto;">
+            ${allowed.map((u) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(255,255,255,.04);font-size:12px;">
+              <span><b>${esc(u.name)}</b> <span class="ad-hint">(${u.id})</span></span>
+              <button class="ad-btn bad sm" data-act="ucl-allow-del" data-id="${u.id}">❌</button>
+            </div>`).join('')}
+          </div>`
+        : `<p class="ad-hint" style="margin-top:8px;">Hozircha alohida ruxsat berilgan foydalanuvchi yo'q</p>`}
+    </div>`;
+
     if ((d.pendingMatches || []).length) {
       h += `<div class="g-card ad-lg" style="margin-top:12px;border:1px solid rgba(251,191,36,.45);">
         <b>⚠️ Tekshiruv / Tasdiq kutayotgan o'yinlar (${d.pendingMatches.length})</b>
@@ -1677,6 +1696,19 @@ window.AdminView = (() => {
       const r = await post('/api/admin/ucl/advance', {});
       if (!r.ok && r.message) { toast(r.message); return; }
       return done(r, 'Keyingi bosqich ochildi ✅', loadUcl);
+    }
+    if (act === 'ucl-allow-add') {
+      const target = String(el.querySelector('#ucl-allow-inp')?.value || '').trim();
+      if (!target) return toast('@username yoki Telegram ID kiriting');
+      const r = await post('/api/admin/ucl/allow', { target });
+      if (!r.ok && r.message) { toast(r.message); return; }
+      return done(r, `Ruxsat berildi ✅ (${r.name || target})`, loadUcl);
+    }
+    if (act === 'ucl-allow-del') {
+      const id = Number(btn.dataset.id);
+      if (!(await confirmBox(`Bu foydalanuvchidan (${id}) guruhsiz kirish ruxsatini olasizmi?`))) return;
+      const r = await post('/api/admin/ucl/allow/remove', { id });
+      return done(r, 'Ruxsat olib tashlandi', loadUcl);
     }
     if (act === 'ucl-reset') {
       if (!(await confirmBox("Chempionlar ligasi to'liq o'chiriladi va qaytadan sozlanadi. Davom etasizmi?"))) return;
