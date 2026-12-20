@@ -2042,7 +2042,7 @@ registerSeasonRoutes(app, { tgUser, adminIds: ADMINS });
 registerAdminExtra(app, { adminOnly, ah, bot, season, EFL, Markup, MINI_APP_URL });
 const cupApi = require('./lib/cup-api')(app, { tgUser, ah, adminOnly, season, notifyAdmins });
 const ucl = require('./lib/ucl').mount(app, {
-  tgUser, ah, adminOnly, season, alert, bot,
+  tgUser, ah, adminOnly, season, alert, bot, admins: ADMINS,
   checkGroup: checkUclGroup, clearGroupCache: clearUclGroupCache, groupId: UCL_GROUP_ID,
   decodeImage, archiveShot, sendToAdmins, sendResultShot, notifyAdmins, limits,
   miniAppUrl: MINI_APP_URL, Markup,

@@ -12,7 +12,7 @@ window.UclView = (() => {
       champion: 'Chempion', standings: 'Lig jadvali', final3Title: 'Final jadvali (3 klub — davra)', knockout: 'Play-in va Pley-off', mine: "Joriy tur o'yinlari", none: "Hali o'yin yo'q",
       restRound: "Bu turda siz dam olasiz (raqib yo'q).",
       allRoundsDone: "Barcha turlar yakunlandi — keyingi bosqich kutilmoqda.",
-      tabGames: "O'yinlar", tabTable: 'Reyting', tabLive: 'Live', tabRules: 'Qoidalar',
+      tabGames: "O'yinlar", tabTable: 'Reyting', tabLive: 'Live', tabRules: 'Qoidalar', tabAdmin: 'Admin',
       liveTitle: "Joriy tur o'yinlari (Live)", liveEmpty: "Hozircha ochiq tur o'yinlari yo'q", liveDone: 'tasdiqlangan',
       ownerTitle: 'Klub egasi', ownerLabel: "O'yinchi", openTgDm: 'Telegramda yozish', noTgUser: "Telegram username ko'rsatilmagan",
       deciderLeg: "Hal qiluvchi 3-o'yin", penBadge: 'pen.',
@@ -75,7 +75,7 @@ window.UclView = (() => {
       champion: 'Champion', standings: 'League table', final3Title: 'Final table (3-team round-robin)', knockout: 'Play-in & Knockout', mine: 'Current round matches', none: 'No matches yet',
       restRound: 'You have a bye this round (no opponent).',
       allRoundsDone: 'All rounds completed — awaiting next stage.',
-      tabGames: 'Matches', tabTable: 'Standings', tabLive: 'Live', tabRules: 'Rules',
+      tabGames: 'Matches', tabTable: 'Standings', tabLive: 'Live', tabRules: 'Rules', tabAdmin: 'Admin',
       liveTitle: 'Current round matches (Live)', liveEmpty: 'No open round matches right now', liveDone: 'confirmed',
       ownerTitle: 'Club owner', ownerLabel: 'Player', openTgDm: 'Message on Telegram', noTgUser: 'No Telegram username',
       deciderLeg: 'Decider (Game 3)', penBadge: 'pen.',
@@ -138,7 +138,7 @@ window.UclView = (() => {
       champion: 'Чемпион', standings: 'Таблица лиги', final3Title: 'Финальная таблица (3 клуба)', knockout: 'Play-in и плей-офф', mine: 'Матчи текущего тура', none: 'Матчей пока нет',
       restRound: 'В этом туре вы отдыхаете (нет соперника).',
       allRoundsDone: 'Все туры завершены — ожидается плей-off.',
-      tabGames: 'Матчи', tabTable: 'Рейтинг', tabLive: 'Live', tabRules: 'Правила',
+      tabGames: 'Матчи', tabTable: 'Рейтинг', tabLive: 'Live', tabRules: 'Правила', tabAdmin: 'Админ',
       liveTitle: 'Матчи текущего тура (Live)', liveEmpty: 'Сейчас нет открытых матчей', liveDone: 'подтверждено',
       ownerTitle: 'Владелец клуба', ownerLabel: 'Игрок', openTgDm: 'Написать в Telegram', noTgUser: 'Username в Telegram не указан',
       deciderLeg: 'Решающий 3-й матч', penBadge: 'пен.',
@@ -202,7 +202,7 @@ window.UclView = (() => {
   let selClub = null;
   let busy = false;
   let groupMsg = '';
-  let tab = 'games'; // 'games' | 'table' | 'live' | 'rules'
+  let tab = 'games'; // 'games' | 'table' | 'live' | 'rules' | 'admin' (admin faqat adminlar uchun)
   let modal = null; // { kind: 'report'|'reject'|'owner', ... }
   // Liga uslubidagi katta chat oynasi (bottom-sheet): online holat, typing, rasm yuklash, zoom, xona ID
   let chatRoot = null, chatTimer = null, chatState = null, lastTyping = 0;
@@ -519,11 +519,13 @@ window.UclView = (() => {
 
   function tabsHtml() {
     const t = L();
-    return `<div class="uc-tabs uc-tabs-4" role="tablist">
+    const isAdm = !!data?.isAdmin;
+    return `<div class="uc-tabs ${isAdm ? 'uc-tabs-5' : 'uc-tabs-4'}" role="tablist">
       <button class="uc-tab${tab === 'games' ? ' on' : ''}" data-uact="tab" data-tab="games" role="tab">⚽ ${esc(t.tabGames)}</button>
       <button class="uc-tab${tab === 'table' ? ' on' : ''}" data-uact="tab" data-tab="table" role="tab">📊 ${esc(t.tabTable)}</button>
       <button class="uc-tab${tab === 'live' ? ' on' : ''}" data-uact="tab" data-tab="live" role="tab">🔴 ${esc(t.tabLive)}</button>
       <button class="uc-tab${tab === 'rules' ? ' on' : ''}" data-uact="tab" data-tab="rules" role="tab">📜 ${esc(t.tabRules)}</button>
+      ${isAdm ? `<button class="uc-tab uc-tab-adm${tab === 'admin' ? ' on' : ''}" data-uact="tab" data-tab="admin" role="tab">🛠 ${esc(t.tabAdmin)}</button>` : ''}
     </div>`;
   }
 
@@ -795,13 +797,33 @@ window.UclView = (() => {
       return;
     }
     if (d.phase === 'setup') {
-      if (d.myReg) root.innerHTML = `<div class="uc-wrap">${backBtn()}${hero(d)}${myRegCard(d)}${registeredListHtml(d)}</div>`;
+      if (d.isAdmin && tab === 'admin') {
+        root.innerHTML = `<div class="uc-wrap">${backBtn()}${hero(d)}
+          <div class="uc-tabs uc-tabs-2" role="tablist">
+            <button class="uc-tab" data-uact="tab" data-tab="games" role="tab">⚽ ${esc(t.regTitle)}</button>
+            <button class="uc-tab uc-tab-adm on" data-uact="tab" data-tab="admin" role="tab">🛠 ${esc(t.tabAdmin)}</button>
+          </div>
+          <div id="uclAdminHost"></div>
+        </div>${modalHtml()}`;
+        const host = root.querySelector('#uclAdminHost');
+        if (host && window.AdminView?.show) window.AdminView.show(host, toastFn, 'ucl');
+        return;
+      }
+      const admSetupTabs = d.isAdmin
+        ? `<div class="uc-tabs uc-tabs-2" role="tablist">
+            <button class="uc-tab on" data-uact="tab" data-tab="games" role="tab">⚽ ${esc(t.regTitle)}</button>
+            <button class="uc-tab uc-tab-adm" data-uact="tab" data-tab="admin" role="tab">🛠 ${esc(t.tabAdmin)}</button>
+          </div>`
+        : '';
+      if (d.myReg) root.innerHTML = `<div class="uc-wrap">${backBtn()}${hero(d)}${admSetupTabs}${myRegCard(d)}${registeredListHtml(d)}</div>`;
       else if (regView === 'country' && curCountry) root.innerHTML = `<div class="uc-wrap uc-has-bar">${countryClubsHtml(d)}</div>`;
-      else root.innerHTML = `<div class="uc-wrap">${countriesHtml(d)}</div>`;
+      else root.innerHTML = `<div class="uc-wrap">${admSetupTabs}${countriesHtml(d)}</div>`;
       return;
     }
     let bodyHtml = '';
-    if (tab === 'table') {
+    if (tab === 'admin' && d.isAdmin) {
+      bodyHtml = `<div id="uclAdminHost"></div>`;
+    } else if (tab === 'table') {
       bodyHtml = `${final3TableHtml(d)}<section class="uc-sec"><h3>${esc(t.standings)}</h3>${table(d)}</section>`;
     } else if (tab === 'live') {
       bodyHtml = liveHtml(d);
@@ -823,6 +845,10 @@ window.UclView = (() => {
       ${tabsHtml()}
       ${bodyHtml}
     </div>${modalHtml()}`;
+    if (tab === 'admin' && d.isAdmin) {
+      const host = root.querySelector('#uclAdminHost');
+      if (host && window.AdminView?.show) window.AdminView.show(host, toastFn, 'ucl');
+    }
   }
 
   function readImageAsDataUrl(file) {
@@ -1211,10 +1237,13 @@ window.UclView = (() => {
           }
         } else if (a === 'tab') {
           const next = actEl.dataset.tab;
-          if (next === 'games' || next === 'table' || next === 'live' || next === 'rules') {
+          if (next === 'games' || next === 'table' || next === 'live' || next === 'rules' || (next === 'admin' && data?.isAdmin)) {
             tg?.HapticFeedback?.selectionChanged();
+            const wasAdmin = tab === 'admin';
+            if (wasAdmin && next !== 'admin') window.AdminView?.leave?.();
             tab = next;
-            render();
+            if (wasAdmin && next !== 'admin') load();
+            else render();
           }
         } else if (a === 'register') doRegister();
         else if (a === 'leave') doLeave();
@@ -1290,6 +1319,7 @@ window.UclView = (() => {
   function leave() {
     if (root) root.hidden = true;
     closeChat(false);
+    if (tab === 'admin') window.AdminView?.leave?.();
     regView = 'countries'; curCountry = null; selClub = null; groupMsg = ''; modal = null; tab = 'games';
   }
   return { show, leave, back: goBack };

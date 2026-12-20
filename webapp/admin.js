@@ -39,6 +39,7 @@ window.AdminView = (() => {
   const uclOpenProofs = new Set();
   const uclChats = new Map();        // matchId -> messages[] | 'loading'
   let uclShowAllConf = false;
+  let uclSearch = '';                // o'yin ID (#17) yoki klub bo'yicha qidiruv
   let uclForm = { gamesPerPlayer: 4, directAdvance: 4, playoffAdvance: 0, knockoutLegs: 1, deadlineTime: '22:00', roundDays: 1 };
 
   const fmtLocal = (d) => { const x = new Date(d), p = (n) => String(n).padStart(2, '0'); return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}`; };
@@ -652,6 +653,11 @@ window.AdminView = (() => {
   // --- MAIN RENDER ---
   function render() {
     if (!el) return;
+    if (viewMode === 'ucl') {
+      el.innerHTML = `<div class="ucl-adm-embed">${uclHtml()}</div>`;
+      loadImgs(el);
+      return;
+    }
     if (!ov) { el.innerHTML = '<div class="page ad-page"><p class="ad-hint">Yuklanmoqda…</p></div>'; return; }
 
     const superAdmin = !!ov.superAdmin;
@@ -1193,38 +1199,61 @@ window.AdminView = (() => {
     }
 
     if (d.matches.length) {
-      const league = d.matches.filter((m) => m.stage === 'league');
-      const byRound = {};
-      league.forEach((m) => (byRound[m.round] = byRound[m.round] || []).push(m));
-      const row = (m) => `<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05);">
-        <div class="ad-row" style="gap:5px;align-items:center;flex-wrap:wrap;">
-          <span class="ad-hint">#${m.matchNo || '—'}${m.stage !== 'league' && m.stage !== 'final3' && d.knockoutLegs === 2 ? ` · L${m.leg}${m.leg === 3 ? '🔥' : ''}` : ''}${m.isCentral ? ' 🔥' : ''}</span>
-          <span style="flex:1;min-width:110px;text-align:right;">${esc(m.homeName)}</span>
-          <input id="uh-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" style="width:46px;text-align:center;">
+      const stBadge = {
+        scheduled: `<span class="ad-hint">O'ynalmagan</span>`,
+        pending: `<span style="color:#9fdcff;">PENDING</span>`,
+        disputed: `<span style="color:#f87171;">BAHSLI</span>`,
+        confirmed: `<span style="color:#4ade80;">TASDIQLANGAN</span>`,
+      };
+      const rawQ = String(uclSearch || '').trim();
+      const numOnly = rawQ.replace(/^#/, '').trim();
+      const isNum = /^\d+$/.test(numOnly);
+      const qLow = rawQ.toLowerCase();
+      const found = rawQ
+        ? d.matches.filter((m) => (isNum ? String(m.matchNo) === numOnly : (
+            String(m.matchNo || '') === numOnly ||
+            String(m.homeName || '').toLowerCase().includes(qLow) ||
+            String(m.awayName || '').toLowerCase().includes(qLow) ||
+            String(m.id || '').toLowerCase() === qLow
+          )))
+        : [];
+      const searchCard = (m) => `<div style="padding:10px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid rgba(63,216,255,.28);font-size:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+          <span><b>#${m.matchNo || '—'}</b> · ${esc(stageName[m.stage] || m.stage)}${m.round ? ` ${m.round}-tur` : (m.leg === 3 ? " 3-o'yin" : '')}${m.stage !== 'league' && m.stage !== 'final3' && d.knockoutLegs === 2 && m.leg !== 3 ? ` · L${m.leg}` : ''}${m.isCentral ? ' 🔥' : ''}</span>
+          <span>${m.status === 'pending' && m.needsAdmin ? '<span style="color:#fbbf24;">KATTA HISOB (6+)</span>' : (stBadge[m.status] || '')}</span>
+        </div>
+        <div style="margin:6px 0;font-size:13px;"><b>${esc(m.homeName)}</b> ${m.hg ?? '–'}:${m.ag ?? '–'}${m.penH != null && m.penA != null ? ` (pen. ${m.penH}:${m.penA})` : ''} <b>${esc(m.awayName)}</b></div>
+        ${m.claim ? `<div class="ad-hint">Oldingi da'vo: ${m.claim.hg}:${m.claim.ag}</div>` : ''}
+        ${uclProofsBlock(m)}
+        <div class="ad-row" style="gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;">
+          <input id="uh-${m.id}" type="number" min="0" max="99" value="${m.hg ?? ''}" placeholder="H" style="width:52px;text-align:center;">
           <span>:</span>
-          <input id="ua-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" style="width:46px;text-align:center;">
-          <span style="flex:1;min-width:110px;">${esc(m.awayName)}</span>
-          ${m.allowPen ? `<span class="ad-hint" style="font-size:11px;">pen:</span><input id="uph-${m.id}" type="number" min="0" max="99" value="${m.penH ?? ''}" placeholder="H" style="width:38px;text-align:center;"><span>:</span><input id="upa-${m.id}" type="number" min="0" max="99" value="${m.penA ?? ''}" placeholder="A" style="width:38px;text-align:center;">` : ''}
-          <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}">💾</button>
-          <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home" title="Uyga 3:0 texnik g'alaba">3:0</button>
-          <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away" title="Mehmonga 3:0 texnik g'alaba">0:3</button>
-          ${m.proofsCount ? `<button class="ad-btn ghost sm" data-act="ucl-toggle-proofs" data-id="${m.id}" title="Skrinshotlarni ko'rish">📸 ${m.proofsCount}</button>` : ''}
-          ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}" title="Chatni ko'rish">💬 ${m.chatCount}</button>` : ''}
+          <input id="ua-${m.id}" type="number" min="0" max="99" value="${m.ag ?? ''}" placeholder="A" style="width:52px;text-align:center;">
+          ${m.allowPen ? `<span class="ad-hint" style="font-size:11px;">pen:</span><input id="uph-${m.id}" type="number" min="0" max="99" value="${m.penH ?? ''}" placeholder="H" style="width:42px;text-align:center;"><span>:</span><input id="upa-${m.id}" type="number" min="0" max="99" value="${m.penA ?? ''}" placeholder="A" style="width:42px;text-align:center;">` : ''}
+          <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}">✅ Saqlash / Tasdiqlash</button>
+          <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home" title="Uyga 3:0 texnik g'alaba">3:0 H</button>
+          <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away" title="Mehmonga 3:0 texnik g'alaba">0:3 A</button>
+          ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}">💬 ${m.chatCount}</button>` : ''}
           ${m.stage === 'league' && m.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${m.round}" data-mid="${m.id}" title="Markaziy uchrashuv qilib guruhga yuborish">🔥</button>` : ''}
         </div>
-        ${uclOpenProofs.has(m.id) ? uclProofsBlock(m) : ''}
         ${uclChatBlock(m.id)}
       </div>`;
-      h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>O'yinlar va natijalar</b>`;
-      Object.keys(byRound).sort((a, b) => a - b).forEach((r) => {
-        const rs = (d.roundSchedules || []).find((x) => String(x.round) === String(r));
-        h += `<div class="ad-hint" style="margin-top:10px;"><b>Tur ${r}</b>${rs ? ` · ${stLbl[rs.status] || ''} · ${uclFmt(rs.opensAt)} → ${uclFmt(rs.deadline)}` : ''}</div>` + byRound[r].map(row).join('');
-      });
-      ['playin', 'r32', 'r24', 'r16', 'r12', 'qf', 'qf6', 'sf', 'final', 'final3'].forEach((st) => {
-        const ms = d.matches.filter((m) => m.stage === st);
-        if (ms.length) h += `<div class="ad-hint" style="margin-top:10px;"><b>${stageName[st]}</b></div>` + ms.map(row).join('');
-      });
-      h += '</div>';
+      h += `<div class="g-card ad-lg" style="margin-top:12px;">
+        <b>🔎 O'yin ID bo'yicha natija kiritish / o'zgartirish</b>
+        <p class="ad-hint" style="margin:4px 0 8px;">O'yin raqamini (masalan <b>#17</b>) yoki klub nomini yozing — o'sha o'yin chiqadi. Jami o'yinlar: <b>${d.matches.length}</b>.</p>
+        <div class="ad-row" style="gap:6px;flex-wrap:nowrap;">
+          <input id="ucl-match-search" type="text" value="${esc(uclSearch)}" placeholder="#17 yoki klub nomi..." style="flex:1;min-width:0;">
+          <button class="ad-btn ok sm" data-act="ucl-search-btn" style="flex-shrink:0;">🔎 Qidirish</button>
+          ${rawQ ? `<button class="ad-btn ghost sm" data-act="ucl-search-clear" style="flex-shrink:0;">✕</button>` : ''}
+        </div>
+        <div style="margin-top:10px;display:grid;gap:8px;">
+          ${!rawQ
+            ? `<p class="ad-hint" style="margin:0;">Qidirish uchun yuqoriga <b>#17</b> kabi o'yin ID sini kiriting.</p>`
+            : found.length
+              ? found.map(searchCard).join('')
+              : `<p class="ad-hint" style="margin:0;color:#fca5a5;">«${esc(rawQ)}» bo'yicha o'yin topilmadi.</p>`}
+        </div>
+      </div>`;
     }
     return `<div>${h}</div>`;
   }
@@ -1803,6 +1832,16 @@ window.AdminView = (() => {
       if (!r.ok && r.message) { toast(r.message); return; }
       return done(r, r.leg3Created ? "Natija saqlandi · Hal qiluvchi 3-o'yin yaratildi 🔥" : 'Natija saqlandi ✅', loadUcl);
     }
+    if (act === 'ucl-search-btn') {
+      uclSearch = String(el.querySelector('#ucl-match-search')?.value || '').trim();
+      return render();
+    }
+    if (act === 'ucl-search-clear') {
+      uclSearch = '';
+      render();
+      el.querySelector('#ucl-match-search')?.focus();
+      return;
+    }
     if (act === 'ucl-toggle-conf') {
       uclShowAllConf = !uclShowAllConf;
       return render();
@@ -1949,8 +1988,18 @@ window.AdminView = (() => {
         if (e.key === 'Enter' && e.target.id === 'spText') {
           e.preventDefault();
           el.querySelector('[data-act="spsend"]')?.click();
+        } else if (e.key === 'Enter' && e.target.id === 'ucl-match-search') {
+          e.preventDefault();
+          uclSearch = String(e.target.value || '').trim();
+          render();
         }
       });
+    }
+    if (mode === 'ucl') {
+      mainTab = 'ucl';
+      render();
+      loadUcl();
+      return;
     }
     render();
     loadOverview().then(() => {
