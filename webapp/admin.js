@@ -40,6 +40,7 @@ window.AdminView = (() => {
   const uclChats = new Map();        // matchId -> messages[] | 'loading'
   const uclExpanded = new Set();     // ochilgan qisqa qatorlar (pending & confirmed)
   let uclAllowOpen = false;          // guruhsiz kirish ruxsati kartasi yig'iq/ochiq
+  let uclBc = { open: false, target: 'all', text: '', sendGroup: false, busy: false };
   let uclShowAllConf = false;
   let uclSearch = '';                // o'yin ID (#17) yoki klub bo'yicha qidiruv
   let uclForm = { gamesPerPlayer: 4, directAdvance: 4, playoffAdvance: 0, knockoutLegs: 1, deadlineTime: '22:00', roundDays: 1 };
@@ -1055,6 +1056,46 @@ window.AdminView = (() => {
       </div>` : ''}
     </div>`;
 
+    // Aynan Chempionlar ligasi o'yinchilariga alohida xabar yuborish (yig'iladigan karta)
+    const unplayedCount = (() => {
+      if (d.phase === 'league' && d.activeRound >= 1 && d.activeRound <= (d.gamesPerPlayer || 0)) {
+        const set = new Set();
+        (d.matches || []).filter((m) => m.stage === 'league' && m.round === d.activeRound && m.status !== 'confirmed')
+          .forEach((m) => { set.add(m.home); set.add(m.away); });
+        return set.size;
+      }
+      if (d.stage) {
+        const set = new Set();
+        (d.matches || []).filter((m) => m.stage === d.stage && m.status !== 'confirmed')
+          .forEach((m) => { set.add(m.home); set.add(m.away); });
+        return set.size;
+      }
+      return 0;
+    })();
+    h += `<div class="g-card ad-lg" style="margin-top:10px;padding:0;overflow:hidden;">
+      <button type="button" class="ucl-row-head" data-act="ucl-toggle-bc" style="padding:10px 12px;">
+        <span style="font-weight:700;flex:1;">📣 UCL o'yinchilariga xabar</span>
+        <span class="ucl-row-meta"><i class="ucl-row-chev">${uclBc.open ? '▴' : '▾'}</i></span>
+      </button>
+      ${uclBc.open ? `<div class="ucl-row-body">
+        <select id="ucl-bc-target" style="width:100%;margin-bottom:6px;">
+          <option value="all" ${uclBc.target === 'all' ? 'selected' : ''}>Hamma UCL o'yinchilari (${new Set([...(d.participants || []).map((x) => x.id), ...(d.candidates || []).filter((c) => c.fromUcl).map((c) => c.id)]).size})</option>
+          <option value="participants" ${uclBc.target === 'participants' ? 'selected' : ''}>Turnir ishtirokchilari (${(d.participants || []).length})</option>
+          <option value="unplayed" ${uclBc.target === 'unplayed' ? 'selected' : ''}>Joriy turda o'ynamaganlar (${unplayedCount})</option>
+          <option value="registered" ${uclBc.target === 'registered' ? 'selected' : ''}>Ro'yxatdan o'tganlar (${(d.candidates || []).filter((c) => c.fromUcl).length})</option>
+        </select>
+        <textarea id="ucl-bc-text" rows="3" maxlength="3500" placeholder="Xabar matnini yozing..." style="width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.28);color:#fff;font-family:inherit;font-size:13px;">${esc(uclBc.text)}</textarea>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;">
+          <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-bc-group" type="checkbox" ${uclBc.sendGroup ? 'checked' : ''}> Guruhga ham yuborish</label>
+          <span id="ucl-bc-len" class="ad-hint">${uclBc.text.length}/3500</span>
+        </div>
+        <div class="ad-row" style="gap:6px;margin-top:8px;">
+          <button class="ad-btn ghost sm" data-act="ucl-bc-test" ${uclBc.busy ? 'disabled' : ''}>🧪 Sinov (o'zimga)</button>
+          <button class="ad-btn ok sm" data-act="ucl-bc-send" ${uclBc.busy ? 'disabled' : ''}>${uclBc.busy ? '⏳ Yuborilmoqda…' : '📣 Yuborish'}</button>
+        </div>
+      </div>` : ''}
+    </div>`;
+
     const uclProofsBlock = (m) => (m.proofs || []).length
       ? `<div style="display:grid;gap:6px;margin-top:8px;">${m.proofs.map((p) => `<div class="ad-proof">
           <small class="ad-hint"><b>📎 ${esc(p.byName || p.by)}</b>${p.hg != null && p.ag != null ? ` · da'vo: <b>${p.hg}:${p.ag}</b>` : ''}${p.at ? ` · ${uclFmt(p.at)}` : ''}</small>
@@ -1842,6 +1883,30 @@ window.AdminView = (() => {
       uclAllowOpen = !uclAllowOpen;
       return render();
     }
+    if (act === 'ucl-toggle-bc') {
+      uclBc.open = !uclBc.open;
+      return render();
+    }
+    if (act === 'ucl-bc-test' || act === 'ucl-bc-send') {
+      const target = el.querySelector('#ucl-bc-target')?.value || uclBc.target;
+      const text = String(el.querySelector('#ucl-bc-text')?.value ?? uclBc.text).trim();
+      const sendGroup = !!el.querySelector('#ucl-bc-group')?.checked;
+      uclBc.target = target; uclBc.text = text; uclBc.sendGroup = sendGroup;
+      if (!text) return toast('Xabar matnini kiriting');
+      const testOnly = act === 'ucl-bc-test';
+      if (!testOnly) {
+        const lbl = { all: 'hamma UCL o\'yinchilariga', participants: 'turnir ishtirokchilariga', unplayed: 'joriy turda o\'ynamaganlarga', registered: 'ro\'yxatdan o\'tganlarga' }[target] || 'o\'yinchilarga';
+        if (!(await confirmBox(`Xabar ${lbl}${sendGroup ? ' va guruhga' : ''} yuboriladi. Tasdiqlaysizmi?`))) return;
+      }
+      uclBc.busy = true; render();
+      const r = await post('/api/admin/ucl/broadcast', { target, text, sendGroup, testOnly });
+      uclBc.busy = false;
+      if (!r.ok) { toast(r.message || 'Xatolik'); return render(); }
+      if (testOnly) { toast("Sinov xabari o'zingizga yuborildi 🧪"); return render(); }
+      uclBc.text = '';
+      toast(`Yuborildi: ${r.sent}/${r.total}${r.failed ? ` (xato: ${r.failed})` : ''}${r.sendGroup ? ' + guruh' : ''} ✅`);
+      return render();
+    }
     if (act === 'ucl-toggle-row') {
       const id = btn.dataset.id;
       uclExpanded.has(id) ? uclExpanded.delete(id) : uclExpanded.add(id);
@@ -1957,6 +2022,10 @@ window.AdminView = (() => {
       bc[act === 'bcleague' ? 'league' : 'lang'] = e.target.value;
       bc.count = null;
       loadBcCount();
+    } else if (e.target.id === 'ucl-bc-target') {
+      uclBc.target = e.target.value;
+    } else if (e.target.id === 'ucl-bc-group') {
+      uclBc.sendGroup = !!e.target.checked;
     } else if (e.target.id === 'ucl-deadline-time' || e.target.id === 'ucl-round-days' || e.target.id === 'ucl-direct' || e.target.id === 'ucl-playin' || e.target.id === 'ucl-games' || e.target.id === 'ucl-legs') {
       uclSyncForm();
       render();
@@ -1971,6 +2040,10 @@ window.AdminView = (() => {
     if (e.target.id === 'bcText') {
       bc.text = e.target.value;
       const l = el.querySelector('#bcLen'); if (l) l.textContent = bc.text.length + '/3500';
+    }
+    if (e.target.id === 'ucl-bc-text') {
+      uclBc.text = e.target.value;
+      const l = el.querySelector('#ucl-bc-len'); if (l) l.textContent = uclBc.text.length + '/3500';
     }
   }
 
