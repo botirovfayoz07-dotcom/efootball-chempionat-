@@ -973,9 +973,9 @@ function decodeImage(img) {
   const s = String(img || '');
   if (!s) return null;
   const cut = s.indexOf(',');
-  if (cut < 0 || !/^data:image\/(jpeg|png|webp);base64$/.test(s.slice(0, cut))) return false;
+  if (cut < 0 || !/^data:image\/(jpeg|jpg|png|webp);base64$/i.test(s.slice(0, cut))) return false;
   const buf = Buffer.from(s.slice(cut + 1), 'base64');
-  return buf.length < 1000 || buf.length > 5 * 1024 * 1024 ? false : buf;
+  return buf.length < 100 || buf.length > 5 * 1024 * 1024 ? false : buf;
 }
 // Adminlarga matn (+ ixtiyoriy rasm) yuboradi; { ok, fileId } — fileId keyin admin panelda rasmni ko'rsatish uchun saqlanadi
 async function sendToAdmins(text, buf) { return sendToIds(ADMINS, text, buf); }

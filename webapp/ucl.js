@@ -63,6 +63,8 @@ window.UclView = (() => {
       repOk: 'Hisob yuborildi ✅', repAdminOk: 'Katta hisob — admin tasdiqlaydi ⚠️',
       confOk: 'Hisob tasdiqlandi ✅', rejOk: "E'tiroz adminga yuborildi",
       drawErr: "Pley-offda durang bo'lmaydi", dlErr: "Bu tur dedlayni o'tgan",
+      notStartedErr: "Bu tur hali ochilmagan", lockedErr: "Bu bosqich yopilgan", goneErr: "O'yin holati o'zgargan — yangilang",
+      uploadingShot: "⏳ Yuklanmoqda…", sending: "⏳ Yuborilmoqda…", shotReady: "✅ Yuklandi",
       ptsWord: 'ochko',
     },
     en: {
@@ -126,6 +128,8 @@ window.UclView = (() => {
       repOk: 'Score submitted ✅', repAdminOk: 'Big score — awaiting admin ⚠️',
       confOk: 'Score confirmed ✅', rejOk: 'Dispute sent to admin',
       drawErr: 'No draws in knockout', dlErr: 'This round deadline has passed',
+      notStartedErr: 'This round has not started yet', lockedErr: 'This stage is locked', goneErr: 'Match status changed — reload',
+      uploadingShot: '⏳ Loading…', sending: '⏳ Sending…', shotReady: '✅ Loaded',
       ptsWord: 'pts',
     },
     ru: {
@@ -189,6 +193,8 @@ window.UclView = (() => {
       repOk: 'Счёт отправлен ✅', repAdminOk: 'Крупный счёт — проверит админ ⚠️',
       confOk: 'Счёт подтверждён ✅', rejOk: 'Спор отправлен админу',
       drawErr: 'В плей-офф нет ничьих', dlErr: 'Дедлайн тура истёк',
+      notStartedErr: 'Этот тур ещё не открыт', lockedErr: 'Этот этап закрыт', goneErr: 'Статус матча изменился — обновите',
+      uploadingShot: '⏳ Загрузка…', sending: '⏳ Отправка…', shotReady: '✅ Загружено',
       ptsWord: 'очк.',
     },
   };
@@ -214,7 +220,7 @@ window.UclView = (() => {
   const api = (path, opts = {}) => fetch(path, {
     ...opts,
     headers: { 'Content-Type': 'application/json', 'x-init-data': tg?.initData || '' },
-  }).then(async (r) => ({ ok: r.ok, ...(await r.json().catch(() => ({}))) })).catch(() => ({ ok: false }));
+  }).then(async (r) => ({ ok: r.ok, status: r.status, ...(await r.json().catch(() => ({}))) })).catch(() => ({ ok: false, status: 0 }));
   const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body) });
 
   const fmtTz = (iso) => {
@@ -769,10 +775,11 @@ window.UclView = (() => {
           </div>
         </div>` : ''}
         <label class="uc-file-lbl">📸 ${esc(t.shotLbl)}<input id="ucShot" type="file" accept="image/*"></label>
-        <div id="ucShotInfo" class="uc-shot-info">${modal.image ? '✅ Tayyor' : ''}</div>
+        <div id="ucShotPrev" class="m-prev" style="justify-content:center;margin-top:8px;">${modal.image ? `<img src="${esc(modal.image)}" alt=""><button type="button" data-uact="m-shot-del">✕</button>` : ''}</div>
+        <div id="ucShotInfo" class="uc-shot-info">${modal.image ? esc(t.shotReady) : ''}</div>
         <div class="uc-modal-btns">
           <button class="uc-mbtn" data-uact="m-close">${esc(t.cancel)}</button>
-          <button class="uc-mbtn pri" data-uact="m-send-report" ${busy ? 'disabled' : ''}>${esc(t.send)}</button>
+          <button class="uc-mbtn pri" data-uact="m-send-report" ${busy ? 'disabled' : ''}>${busy ? esc(t.sending) : esc(t.send)}</button>
         </div>
       </div></div>`;
     }
@@ -781,10 +788,11 @@ window.UclView = (() => {
       <div class="uc-modal-vs"><span>${esc(modal.myClub)}</span><b>VS</b><span>${esc(modal.oppClub)}</span></div>
       <label class="uc-note-lbl">${esc(t.noteLbl)}<textarea id="ucRejNote" rows="2" maxlength="300"></textarea></label>
       <label class="uc-file-lbl">📸 ${esc(t.shotOptLbl)}<input id="ucShot" type="file" accept="image/*"></label>
-      <div id="ucShotInfo" class="uc-shot-info">${modal.image ? '✅ Tayyor' : ''}</div>
+      <div id="ucShotPrev" class="m-prev" style="justify-content:center;margin-top:8px;">${modal.image ? `<img src="${esc(modal.image)}" alt=""><button type="button" data-uact="m-shot-del">✕</button>` : ''}</div>
+      <div id="ucShotInfo" class="uc-shot-info">${modal.image ? esc(t.shotReady) : ''}</div>
       <div class="uc-modal-btns">
         <button class="uc-mbtn" data-uact="m-close">${esc(t.cancel)}</button>
-        <button class="uc-mbtn bad" data-uact="m-send-reject" ${busy ? 'disabled' : ''}>${esc(t.send)}</button>
+        <button class="uc-mbtn bad" data-uact="m-send-reject" ${busy ? 'disabled' : ''}>${busy ? esc(t.sending) : esc(t.send)}</button>
       </div>
     </div></div>`;
   }
@@ -908,13 +916,16 @@ window.UclView = (() => {
   async function doSendReport() {
     if (!modal || busy) return;
     const t = L();
-    const my = Number(root.querySelector('#ucMyG')?.value);
-    const opp = Number(root.querySelector('#ucOppG')?.value);
+    const myRaw = String(root.querySelector('#ucMyG')?.value ?? '').trim();
+    const oppRaw = String(root.querySelector('#ucOppG')?.value ?? '').trim();
+    if (myRaw === '' || oppRaw === '') return toastFn(t.badScore);
+    const my = Number(myRaw);
+    const opp = Number(oppRaw);
     if (!Number.isInteger(my) || !Number.isInteger(opp) || my < 0 || opp < 0 || my > 99 || opp > 99) return toastFn(t.badScore);
     const payload = { my, opp, image: modal.image };
     if (modal.allowPen && my === opp) {
-      const pMyRaw = root.querySelector('#ucPenMy')?.value;
-      const pOppRaw = root.querySelector('#ucPenOpp')?.value;
+      const pMyRaw = String(root.querySelector('#ucPenMy')?.value ?? '').trim();
+      const pOppRaw = String(root.querySelector('#ucPenOpp')?.value ?? '').trim();
       const penMy = pMyRaw === '' ? NaN : Number(pMyRaw);
       const penOpp = pOppRaw === '' ? NaN : Number(pOppRaw);
       if (!Number.isInteger(penMy) || !Number.isInteger(penOpp) || penMy < 0 || penOpp < 0 || penMy > 99 || penOpp > 99 || penMy === penOpp) {
@@ -924,16 +935,34 @@ window.UclView = (() => {
       payload.penOpp = penOpp;
     }
     if (!modal.image) return toastFn(t.needShot);
+    modal.my = myRaw;
+    modal.opp = oppRaw;
     busy = true;
+    const sendBtn = root.querySelector('[data-uact="m-send-report"]');
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = t.sending; }
     const r = await post(`/api/ucl/matches/${modal.id}/report`, payload);
     busy = false;
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = t.send; }
     if (r.ok) {
       modal = null;
       tg?.HapticFeedback?.notificationOccurred('success');
       toastFn(r.needsAdmin ? t.repAdminOk : t.repOk);
       await load();
     } else {
-      toastFn(r.error === 'needPen' ? t.needPen : r.error === 'draw' ? t.drawErr : r.error === 'deadline' ? t.dlErr : r.error === 'needShot' ? t.needShot : t.fail);
+      const map = {
+        needPen: t.needPen,
+        draw: t.drawErr,
+        deadline: t.dlErr,
+        notStarted: t.notStartedErr,
+        locked: t.lockedErr,
+        gone: t.goneErr,
+        needShot: t.needShot,
+        badImage: t.badImage,
+        badScore: t.badScore,
+        notInGroup: t.groupNo,
+        tooMany: t.fast,
+      };
+      toastFn(r.status === 413 ? t.badImage : (map[r.error] || t.fail));
     }
   }
 
@@ -942,13 +971,16 @@ window.UclView = (() => {
     const t = L();
     const text = String(root.querySelector('#ucRejNote')?.value || '').trim();
     busy = true;
+    const sendBtn = root.querySelector('[data-uact="m-send-reject"]');
+    if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = t.sending; }
     const r = await post(`/api/ucl/matches/${modal.id}/reject`, { text, image: modal.image || '' });
     busy = false;
+    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = t.send; }
     if (r.ok) {
       modal = null;
       toastFn(t.rejOk);
       await load();
-    } else toastFn(t.fail);
+    } else toastFn(r.status === 413 || r.error === 'badImage' ? t.badImage : r.error === 'gone' ? t.goneErr : t.fail);
   }
 
   // ——— Liga uslubidagi katta chat oynasi (bottom-sheet): online, yozyapti..., rasm, zoom, xona ID ———
@@ -1200,10 +1232,27 @@ window.UclView = (() => {
     root.dataset.bound = '1';
     root.addEventListener('change', async (e) => {
       if (e.target.id === 'ucShot' && e.target.files?.[0] && modal) {
-        const dataUrl = await readImageAsDataUrl(e.target.files[0]);
-        modal.image = dataUrl;
+        const f = e.target.files[0];
+        e.target.value = '';
         const info = root.querySelector('#ucShotInfo');
-        if (info) info.textContent = dataUrl ? '✅ Yuklandi' : '';
+        const prev = root.querySelector('#ucShotPrev');
+        if (info) info.textContent = L().uploadingShot;
+        let dataUrl = '';
+        try {
+          dataUrl = await compressChatImg(f);
+        } catch (_) {
+          // Canvas ishlamasa (masalan ayrim formatlar) oddiy o'qishga urinamiz
+          dataUrl = await readImageAsDataUrl(f);
+        }
+        if (!dataUrl || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(dataUrl)) {
+          modal.image = '';
+          if (info) info.textContent = '';
+          if (prev) prev.innerHTML = '';
+          return toastFn(L().badImage);
+        }
+        modal.image = dataUrl;
+        if (info) info.textContent = L().shotReady;
+        if (prev) prev.innerHTML = `<img src="${dataUrl}" alt=""><button type="button" data-uact="m-shot-del">✕</button>`;
       }
     });
     root.addEventListener('input', (e) => {
@@ -1249,6 +1298,13 @@ window.UclView = (() => {
         else if (a === 'leave') doLeave();
         else if (a === 'check-group') doCheckGroup();
         else if (a === 'm-close') { modal = null; render(); }
+        else if (a === 'm-shot-del') {
+          if (modal) modal.image = '';
+          const prev = root.querySelector('#ucShotPrev');
+          const info = root.querySelector('#ucShotInfo');
+          if (prev) prev.innerHTML = '';
+          if (info) info.textContent = '';
+        }
         else if (a === 'm-send-report') doSendReport();
         else if (a === 'm-send-reject') doSendReject();
         else if (a === 'open-chat') openChat(actEl.dataset.mid);

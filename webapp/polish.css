@@ -447,9 +447,9 @@ main.page .carousel > .card { flex: none; width: 100%; min-height: 168px; }
 .uc-modal-scores > span { font: 700 22px 'Rajdhani', sans-serif; padding-bottom: 10px; }
 .uc-note-lbl { display: flex; flex-direction: column; gap: 4px; font-size: 12px; margin-bottom: 10px; color: rgba(214,228,255,.82); }
 .uc-note-lbl textarea { width: 100%; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: rgba(0,0,0,.3); color: #fff; padding: 8px 10px; font-family: inherit; }
-.uc-file-lbl { display: block; text-align: center; padding: 10px 12px; border-radius: 12px; cursor: pointer;
-  border: 1px dashed rgba(63,216,255,.5); background: rgba(63,216,255,.08); font: 600 13px 'Rajdhani', sans-serif; color: #9fdcff; }
-.uc-file-lbl input { display: none; }
+.uc-file-lbl { position: relative; display: block; text-align: center; padding: 10px 12px; border-radius: 12px; cursor: pointer;
+  border: 1px dashed rgba(63,216,255,.5); background: rgba(63,216,255,.08); font: 600 13px 'Rajdhani', sans-serif; color: #9fdcff; overflow: hidden; }
+.uc-file-lbl input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .uc-shot-info { text-align: center; font-size: 12px; color: #86efac; min-height: 18px; margin: 6px 0 10px; }
 .uc-modal-btns { display: flex; gap: 8px; }
 
