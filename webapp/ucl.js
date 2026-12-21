@@ -65,6 +65,7 @@ window.UclView = (() => {
       drawErr: "Pley-offda durang bo'lmaydi", dlErr: "Bu tur dedlayni o'tgan",
       notStartedErr: "Bu tur hali ochilmagan", lockedErr: "Bu bosqich yopilgan", goneErr: "O'yin holati o'zgargan — yangilang",
       uploadingShot: "⏳ Yuklanmoqda…", sending: "⏳ Yuborilmoqda…", shotReady: "✅ Yuklandi",
+      timeoutErr: "Server javobi kechikdi — qayta urinib ko'ring",
       ptsWord: 'ochko',
     },
     en: {
@@ -130,6 +131,7 @@ window.UclView = (() => {
       drawErr: 'No draws in knockout', dlErr: 'This round deadline has passed',
       notStartedErr: 'This round has not started yet', lockedErr: 'This stage is locked', goneErr: 'Match status changed — reload',
       uploadingShot: '⏳ Loading…', sending: '⏳ Sending…', shotReady: '✅ Loaded',
+      timeoutErr: 'Server timed out — please try again',
       ptsWord: 'pts',
     },
     ru: {
@@ -195,6 +197,7 @@ window.UclView = (() => {
       drawErr: 'В плей-офф нет ничьих', dlErr: 'Дедлайн тура истёк',
       notStartedErr: 'Этот тур ещё не открыт', lockedErr: 'Этот этап закрыт', goneErr: 'Статус матча изменился — обновите',
       uploadingShot: '⏳ Загрузка…', sending: '⏳ Отправка…', shotReady: '✅ Загружено',
+      timeoutErr: 'Сервер не ответил — попробуйте ещё раз',
       ptsWord: 'очк.',
     },
   };
@@ -217,10 +220,18 @@ window.UclView = (() => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const L = () => T[lang] || T.uz;
   const confirmBox = (msg) => new Promise((res) => (tg?.showConfirm ? tg.showConfirm(msg, res) : res(window.confirm(msg))));
-  const api = (path, opts = {}) => fetch(path, {
-    ...opts,
-    headers: { 'Content-Type': 'application/json', 'x-init-data': tg?.initData || '' },
-  }).then(async (r) => ({ ok: r.ok, status: r.status, ...(await r.json().catch(() => ({}))) })).catch(() => ({ ok: false, status: 0 }));
+  const api = (path, opts = {}) => {
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 25000) : null;
+    return fetch(path, {
+      ...opts,
+      signal: ctrl ? ctrl.signal : undefined,
+      headers: { 'Content-Type': 'application/json', 'x-init-data': tg?.initData || '' },
+    })
+      .then(async (r) => ({ ok: r.ok, status: r.status, ...(await r.json().catch(() => ({}))) }))
+      .catch((e) => ({ ok: false, status: e?.name === 'AbortError' ? 408 : 0, error: e?.name === 'AbortError' ? 'timeout' : 'network' }))
+      .finally(() => { if (timer) clearTimeout(timer); });
+  };
   const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body) });
 
   const fmtTz = (iso) => {
@@ -940,9 +951,14 @@ window.UclView = (() => {
     busy = true;
     const sendBtn = root.querySelector('[data-uact="m-send-report"]');
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = t.sending; }
-    const r = await post(`/api/ucl/matches/${modal.id}/report`, payload);
-    busy = false;
-    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = t.send; }
+    let r = { ok: false, status: 0 };
+    try {
+      r = await post(`/api/ucl/matches/${modal.id}/report`, payload);
+    } finally {
+      busy = false;
+      const bNow = root?.querySelector('[data-uact="m-send-report"]');
+      if (bNow) { bNow.disabled = false; bNow.textContent = t.send; }
+    }
     if (r.ok) {
       modal = null;
       tg?.HapticFeedback?.notificationOccurred('success');
@@ -961,6 +977,7 @@ window.UclView = (() => {
         badScore: t.badScore,
         notInGroup: t.groupNo,
         tooMany: t.fast,
+        timeout: t.timeoutErr,
       };
       toastFn(r.status === 413 ? t.badImage : (map[r.error] || t.fail));
     }
@@ -973,14 +990,19 @@ window.UclView = (() => {
     busy = true;
     const sendBtn = root.querySelector('[data-uact="m-send-reject"]');
     if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = t.sending; }
-    const r = await post(`/api/ucl/matches/${modal.id}/reject`, { text, image: modal.image || '' });
-    busy = false;
-    if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = t.send; }
+    let r = { ok: false, status: 0 };
+    try {
+      r = await post(`/api/ucl/matches/${modal.id}/reject`, { text, image: modal.image || '' });
+    } finally {
+      busy = false;
+      const bNow = root?.querySelector('[data-uact="m-send-reject"]');
+      if (bNow) { bNow.disabled = false; bNow.textContent = t.send; }
+    }
     if (r.ok) {
       modal = null;
       toastFn(t.rejOk);
       await load();
-    } else toastFn(r.status === 413 || r.error === 'badImage' ? t.badImage : r.error === 'gone' ? t.goneErr : t.fail);
+    } else toastFn(r.status === 413 || r.error === 'badImage' ? t.badImage : r.error === 'timeout' ? t.timeoutErr : r.error === 'gone' ? t.goneErr : t.fail);
   }
 
   // ——— Liga uslubidagi katta chat oynasi (bottom-sheet): online, yozyapti..., rasm, zoom, xona ID ———
@@ -998,14 +1020,25 @@ window.UclView = (() => {
   };
   function compressChatImg(file) {
     return new Promise((resolve, reject) => {
+      let done = false;
       const url = URL.createObjectURL(file), img = new Image();
-      img.onload = () => {
-        const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        URL.revokeObjectURL(url); resolve(c.toDataURL('image/jpeg', 0.82));
+      const finish = (err, val) => {
+        if (done) return;
+        done = true;
+        clearTimeout(tm);
+        URL.revokeObjectURL(url);
+        err ? reject(err) : resolve(val);
       };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('img')); };
+      const tm = setTimeout(() => finish(new Error('timeout')), 6000);
+      img.onload = () => {
+        try {
+          const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          finish(null, c.toDataURL('image/jpeg', 0.82));
+        } catch (e) { finish(e); }
+      };
+      img.onerror = () => finish(new Error('img'));
       img.src = url;
     });
   }

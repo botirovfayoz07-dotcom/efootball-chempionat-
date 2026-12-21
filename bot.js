@@ -418,7 +418,10 @@ async function checkUclGroup(userId, fresh = false) {
 
   let ok = false;
   try {
-    const m = await bot.telegram.getChatMember(UCL_GROUP_ID, uid);
+    const m = await Promise.race([
+      bot.telegram.getChatMember(UCL_GROUP_ID, uid),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('getChatMember timeout')), 6000)),
+    ]);
     ok = ['member', 'administrator', 'creator'].includes(m.status) || (m.status === 'restricted' && m.is_member);
   } catch (e) {
     console.error('UCL guruh a\'zoligi tekshiruvi:', UCL_GROUP_ID, e.message);
@@ -983,15 +986,35 @@ async function sendToAdmins(text, buf) { return sendToIds(ADMINS, text, buf); }
 // Dalil arxivi: skrinshot PROOF_CHAT_ID kanaliga bildirishnomasiz saqlanadi (sozlanmagan bo'lsa — saqlanmaydi, admin xabar olmaydi)
 const archiveShot = (text, buf) => (process.env.PROOF_CHAT_ID ? sendToIds([Number(process.env.PROOF_CHAT_ID)], text, buf, true) : Promise.resolve({ ok: true, fileId: '' }));
 const sendResultShot = (text, buf) => sendToIds(process.env.PROOF_CHAT_ID ? [Number(process.env.PROOF_CHAT_ID)] : ADMINS, text, buf, true);
+const tgTimeout = (promise, ms = 12000) => {
+  let timer;
+  return Promise.race([
+    promise,
+    new Promise((_, rej) => { timer = setTimeout(() => rej(new Error('Telegram timeout')), ms); }),
+  ]).finally(() => clearTimeout(timer));
+};
 async function sendToIds(ids, text, buf, silent = false) {
   if (!ids.length) return { ok: true, fileId: '' };
   const kb = Markup.inlineKeyboard([[Markup.button.webApp('🛠 Admin panel', `${MINI_APP_URL}?lang=uz&open=admin`)]]);
-  let fileId = '';
-  const rs = await Promise.allSettled(ids.map(async (id) => {
-    if (!buf) return bot.telegram.sendMessage(id, text.slice(0, 4000), kb);
-    const m = await bot.telegram.sendPhoto(id, typeof buf === 'string' ? buf : (fileId || { source: buf }), { caption: text.slice(0, 1000), disable_notification: silent, ...kb });
+  let fileId = typeof buf === 'string' ? buf : '';
+  let anyOk = false;
+  // Birinchi qabul qiluvchiga yuklab fileId olib, qolganlariga qayta yuklamasdan yuboramiz
+  const sendOne = async (id) => {
+    if (!buf) {
+      await tgTimeout(bot.telegram.sendMessage(id, text.slice(0, 4000), kb), 10000);
+      return;
+    }
+    const media = fileId || { source: buf };
+    const m = await tgTimeout(bot.telegram.sendPhoto(id, media, { caption: text.slice(0, 1000), disable_notification: silent, ...kb }), 12000);
     if (!fileId) fileId = m.photo?.[m.photo.length - 1]?.file_id || '';
-  }));
+  };
+  if (buf && !fileId && ids.length > 1) {
+    try { await sendOne(ids[0]); anyOk = true; } catch (e) { console.error('sendToIds first:', e.message); }
+    const rest = await Promise.allSettled(ids.slice(1).map((id) => sendOne(id)));
+    if (rest.some((r) => r.status === 'fulfilled')) anyOk = true;
+    return { ok: anyOk, fileId };
+  }
+  const rs = await Promise.allSettled(ids.map((id) => sendOne(id)));
   return { ok: rs.some((r) => r.status === 'fulfilled'), fileId };
 }
 // «Muammoli holatlar»: ligada yordamchi admin bo'lsa — birinchi tayinlangani, bo'lmasa — katta adminlar
