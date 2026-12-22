@@ -1317,12 +1317,18 @@ window.AdminView = (() => {
         </div>
       </div>`;
     }
-    if (d.phase !== 'setup') {
-      h += `<div class="g-card ad-lg" style="margin-top:14px;border:1px solid rgba(248,113,113,.35);text-align:center;">
-        <p class="ad-hint" style="margin:0 0 8px;">Diqqat! Turnirdagi barcha o'yinlar va natijalar o'chiriladi.</p>
-        <button class="ad-btn bad sm" data-act="ucl-reset" style="width:100%;">♻️ Hammasini qaytadan boshlash</button>
-      </div>`;
-    }
+    h += `<div class="g-card ad-lg" style="margin-top:14px;border:1px solid rgba(248,113,113,.35);text-align:center;">
+      ${d.phase !== 'setup' ? `
+        <p class="ad-hint" style="margin:0 0 8px;">O'yinlar, natijalar, chatlar va skrinshotlar o'chiriladi (ro'yxatdan o'tganlar saqlanadi).</p>
+        <button class="ad-btn sm" data-act="ucl-reset" style="width:100%;margin-bottom:10px;">♻️ O'yinlarni tozalash (ro'yxat qoladi)</button>
+      ` : ''}
+      <b style="display:block;font-size:13px;color:#fca5a5;margin:2px 0 4px;">🏁 Chempionlar ligasini tugatish (to'liq noldan)</b>
+      <p class="ad-hint" style="margin:0 0 8px;">Barcha o'yinlar, natijalar, chatlar, skrinshotlar va <b>ro'yxatdan o'tishlar</b> ham to'liq o'chiriladi. Hamma boshidan ro'yxatdan o'tadi.</p>
+      <label style="display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px;margin:0 0 8px;cursor:pointer;">
+        <input type="checkbox" id="ucl-finish-announce"> Guruhga tugaganini e'lon qilish
+      </label>
+      <button class="ad-btn bad sm" data-act="ucl-finish" style="width:100%;">🏁 Chempionlar ligasini tugatish (hammasini noldan)</button>
+    </div>`;
     return `<div>${h}</div>`;
   }
 
@@ -2064,9 +2070,21 @@ window.AdminView = (() => {
       return done(r, 'Ruxsat olib tashlandi', loadUcl);
     }
     if (act === 'ucl-reset') {
-      if (!(await confirmBox("Chempionlar ligasi to'liq o'chiriladi va qaytadan sozlanadi. Davom etasizmi?"))) return;
-      const r = await post('/api/admin/ucl/reset', { confirm: 'RESET' });
-      return done(r, 'Chempionlar ligasi qaytadan sozlandi ♻️', loadUcl);
+      if (!(await confirmBox("Barcha o'yinlar, natijalar, chatlar va skrinshotlar o'chiriladi (ro'yxatdan o'tganlar saqlanadi). Davom etasizmi?"))) return;
+      const r = await post('/api/admin/ucl/reset', { confirm: 'RESET', clearRegistrations: false });
+      if (r.ok) {
+        uclSel = null; uclChats.clear(); uclOpenProofs.clear(); uclExpanded.clear(); uclSearch = '';
+      }
+      return done(r, `O'yinlar tozalandi ♻️ (${r.deletedMatches || 0} ta o'yin)`, loadUcl);
+    }
+    if (act === 'ucl-finish') {
+      const announceGroup = !!el.querySelector('#ucl-finish-announce')?.checked;
+      if (!(await confirmBox("DIQQAT! Chempionlar ligasi to'liq tugatiladi: barcha o'yinlar, natijalar, chatlar, skrinshotlar va RO'YXATDAN O'TISHLAR o'chiriladi. Hamma boshidan ro'yxatdan o'tadi. Davom etasizmi?"))) return;
+      const r = await post('/api/admin/ucl/reset', { confirm: 'RESET', clearRegistrations: true, announceGroup });
+      if (r.ok) {
+        uclSel = null; uclChats.clear(); uclOpenProofs.clear(); uclExpanded.clear(); uclSearch = '';
+      }
+      return done(r, `UCL tugatildi va noldan ochildi 🏁 (${r.deletedMatches || 0} o'yin, ${r.deletedRegs || 0} ro'yxat o'chirildi)`, loadUcl);
     }
   }
 
