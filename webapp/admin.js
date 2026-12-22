@@ -40,6 +40,8 @@ window.AdminView = (() => {
   const uclChats = new Map();        // matchId -> messages[] | 'loading'
   const uclExpanded = new Set();     // ochilgan qisqa qatorlar (pending & confirmed)
   let uclAllowOpen = false;          // guruhsiz kirish ruxsati kartasi yig'iq/ochiq
+  let uclSchedOpen = false;          // turlar jadvali kartasi yig'iq/ochiq
+  let uclSubOpen = false;            // chetlatish/almashtirish kartasi yig'iq/ochiq
   let uclBc = { open: false, target: 'all', text: '', sendGroup: false, busy: false };
   let uclShowAllConf = false;
   let uclSearch = '';                // o'yin ID (#17) yoki klub bo'yicha qidiruv
@@ -1179,42 +1181,67 @@ window.AdminView = (() => {
     }
 
     if ((d.roundSchedules || []).length) {
-      h += `<div class="g-card ad-lg" style="margin-top:12px;"><b>📅 Turlar jadvali (Toshkent vaqti)</b>
-        <p class="ad-hint" style="margin:3px 0 6px;"><b>+6s</b> = dedlaynni +6 soatga, <b>+1k</b> = +1 kunga (24 soat) uzaytirish · <b>🔥 Post</b> = markaziy uchrashuvni guruhga chiqarish.</p>
-        <div style="display:grid;gap:6px;font-size:12px;">
-          ${d.roundSchedules.map((r) => `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.04);">
-            <span><b>${r.round}-tur</b> · ${uclFmt(r.opensAt)} → ${uclFmt(r.deadline)} · ${stLbl[r.status] || r.status}</span>
-            <span style="display:flex;gap:4px;flex-wrap:wrap;">
-              <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="6" title="Dedlaynni +6 soatga uzaytirish">+6s</button>
-              <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="24" title="Dedlaynni +1 kunga (24 soat) uzaytirish">+1k</button>
-              ${r.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${r.round}" title="Markaziy uchrashuvni guruhga chiqarish">🔥 Post</button>` : ''}
-            </span></div>`).join('')}
-        </div></div>`;
+      h += `<div class="g-card ad-lg" style="margin-top:10px;padding:0;overflow:hidden;">
+        <button type="button" class="ucl-row-head" data-act="ucl-toggle-sched" style="padding:10px 12px;">
+          <span style="font-weight:700;flex:1;">📅 Turlar jadvali (Toshkent)</span>
+          <span class="ucl-row-meta"><b>${d.roundSchedules.length}</b> <i class="ucl-row-chev">${uclSchedOpen ? '▴' : '▾'}</i></span>
+        </button>
+        ${uclSchedOpen ? `<div class="ucl-row-body">
+          <p class="ad-hint" style="margin:0 0 6px;"><b>+6s</b> = +6 soat, <b>+1k</b> = +1 kun (24 soat) · <b>🔥 Post</b> = markaziy uchrashuvni guruhga chiqarish.</p>
+          <div style="display:grid;gap:6px;font-size:12px;">
+            ${d.roundSchedules.map((r) => `<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;border-radius:10px;background:rgba(255,255,255,.04);">
+              <span><b>${r.round}-tur</b> · ${uclFmt(r.opensAt)} → ${uclFmt(r.deadline)} · ${stLbl[r.status] || r.status}</span>
+              <span style="display:flex;gap:4px;flex-wrap:wrap;">
+                <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="6" title="Dedlaynni +6 soatga uzaytirish">+6s</button>
+                <button class="ad-btn sm" data-act="ucl-extend" data-round="${r.round}" data-hours="24" title="Dedlaynni +1 kunga (24 soat) uzaytirish">+1k</button>
+                ${r.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${r.round}" title="Markaziy uchrashuvni guruhga chiqarish">🔥 Post</button>` : ''}
+              </span></div>`).join('')}
+          </div>
+        </div>` : ''}
+      </div>`;
     }
 
     const subPool = d.phase !== 'setup'
       ? (d.participants || [])
       : (d.candidates || []).filter((c) => c.fromUcl).map((c) => ({ id: c.id, name: `${c.club} (${c.user || c.id})` }));
+    const expelledList = d.expelledUsers || [];
     if (subPool.length) {
-      h += `<div class="g-card ad-lg" style="margin-top:12px;">
-        <b>⛔ Userni chetlatish va o'rniga odam qo'shish</b>
-        <p class="ad-hint" style="margin:4px 0 8px;">Chetlatilgan o'yinchining klubi, o'yinlari va ochkolari yangi odamga to'liq o'tkaziladi. Ikkala tomonga va guruhga xabar boradi.</p>
-        <div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:6px;">
-          <select id="ucl-sub-old" style="flex:1;min-width:150px;">
-            ${subPool.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}
-          </select>
-          <input id="ucl-sub-new" type="text" placeholder="Yangi: @username yoki Telegram ID" style="flex:1;min-width:150px;">
-        </div>
-        <input id="ucl-sub-reason" type="text" maxlength="200" placeholder="Sabab (ixtiyoriy, masalan: faol emas)" style="width:100%;margin-top:6px;">
-        <div style="display:grid;gap:4px;margin-top:8px;font-size:12px;">
-          <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-sub-allow" type="checkbox" checked> Yangi odamga guruhsiz ham ruxsat berish (oq ro'yxat)</label>
-          <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-sub-revoke" type="checkbox" checked> Chetlatilgan odamni oq ro'yxatdan o'chirish</label>
-          <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-sub-announce" type="checkbox" checked> Guruhga almashtirish xabarini yuborish</label>
-        </div>
-        <div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:8px;">
-          <button class="ad-btn ok sm" data-act="ucl-substitute">🔄 Chetlatib, o'rniga qo'shish</button>
-          ${d.phase === 'setup' ? '<button class="ad-btn bad sm" data-act="ucl-kick-sel">⛔ Faqat chetlatish</button>' : ''}
-        </div>
+      const defExpRound = d.activeRound >= 1 && d.activeRound <= (d.gamesPerPlayer || 1) ? d.activeRound : 1;
+      const roundOpts = d.phase === 'league' && (d.gamesPerPlayer || 0) > 0
+        ? Array.from({ length: d.gamesPerPlayer }, (_, i) => i + 1)
+          .map((r) => `<option value="${r}" ${r === defExpRound ? 'selected' : ''}>${r}-turdan boshlab</option>`).join('')
+        : '';
+      h += `<div class="g-card ad-lg" style="margin-top:10px;padding:0;overflow:hidden;">
+        <button type="button" class="ucl-row-head" data-act="ucl-toggle-sub" style="padding:10px 12px;">
+          <span style="font-weight:700;flex:1;">⛔ Chetlatish / almashtirish</span>
+          <span class="ucl-row-meta">${expelledList.length ? `<span style="color:#f87171;">${expelledList.length} chiq.</span> ` : ''}<b>${subPool.length}</b> <i class="ucl-row-chev">${uclSubOpen ? '▴' : '▾'}</i></span>
+        </button>
+        ${uclSubOpen ? `<div class="ucl-row-body">
+          <p class="ad-hint" style="margin:0 0 8px;"><b>Almashtirish:</b> klub yangi odamga o'tadi. <b>Chiqarib yuborish:</b> tanlangan turdan boshlab raqiblariga avtomatik <b>3:0 texnik g'alaba</b> beriladi.</p>
+          <div class="ad-row" style="gap:6px;flex-wrap:wrap;">
+            <select id="ucl-sub-old" style="flex:1;min-width:150px;">
+              ${subPool.map((p) => `<option value="${p.id}">${esc(p.name)}${p.expelled ? ' (CHIQARILGAN)' : ''}</option>`).join('')}
+            </select>
+            <input id="ucl-sub-new" type="text" placeholder="Yangi (almashtirish): @username / ID" style="flex:1;min-width:150px;">
+          </div>
+          ${roundOpts ? `<div style="margin-top:6px;"><label class="ad-hint" style="display:flex;align-items:center;gap:6px;">Chiqarish boshlanishi: <select id="ucl-expel-round" style="flex:1;">${roundOpts}</select></label></div>` : ''}
+          <input id="ucl-sub-reason" type="text" maxlength="200" placeholder="Sabab (ixtiyoriy, masalan: faol emas)" style="width:100%;margin-top:6px;box-sizing:border-box;">
+          <div style="display:grid;gap:4px;margin-top:8px;font-size:12px;">
+            <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-sub-allow" type="checkbox" checked> Yangi odamga guruhsiz ham ruxsat berish (oq ro'yxat)</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-sub-revoke" type="checkbox" checked> Chetlatilgan odamni oq ro'yxatdan o'chirish</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input id="ucl-sub-announce" type="checkbox" checked> Guruhga e'lon yuborish</label>
+          </div>
+          <div class="ad-row" style="gap:6px;flex-wrap:wrap;margin-top:8px;">
+            <button class="ad-btn ok sm" data-act="ucl-substitute">🔄 O'rniga odam qo'shish</button>
+            <button class="ad-btn bad sm" data-act="${d.phase === 'setup' ? 'ucl-kick-sel' : 'ucl-expel'}">🚫 Chiqarib yuborish (3:0)</button>
+          </div>
+          ${expelledList.length ? `<div style="margin-top:10px;display:grid;gap:5px;">
+            <div class="ad-hint"><b>Chiqarib yuborilganlar (${expelledList.length}):</b></div>
+            ${expelledList.map((u) => `<div style="padding:5px 8px;border-radius:8px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);font-size:12px;">
+              <b>${esc(u.name)}</b> · <span class="ad-hint">${u.fromRound}-turdan 3:0</span>${u.reason ? ` · ${esc(u.reason)}` : ''}
+            </div>`).join('')}
+          </div>` : ''}
+        </div>` : ''}
       </div>`;
     }
 
@@ -1883,6 +1910,14 @@ window.AdminView = (() => {
       uclAllowOpen = !uclAllowOpen;
       return render();
     }
+    if (act === 'ucl-toggle-sched') {
+      uclSchedOpen = !uclSchedOpen;
+      return render();
+    }
+    if (act === 'ucl-toggle-sub') {
+      uclSubOpen = !uclSubOpen;
+      return render();
+    }
     if (act === 'ucl-toggle-bc') {
       uclBc.open = !uclBc.open;
       return render();
@@ -1960,6 +1995,20 @@ window.AdminView = (() => {
       const r = await post('/api/admin/ucl/substitute', { oldId, target, reason, allowNoGroup, revokeOldAllow, announceGroup });
       if (!r.ok && r.message) { toast(r.message); return; }
       return done(r, `Almashtirildi: ${r.club || ''} → ${r.user || target} 🔄`, loadUcl);
+    }
+    if (act === 'ucl-expel') {
+      const id = Number(el.querySelector('#ucl-sub-old')?.value);
+      const fromRound = Number(el.querySelector('#ucl-expel-round')?.value || 0);
+      const reason = String(el.querySelector('#ucl-sub-reason')?.value || '').trim();
+      const revokeOldAllow = el.querySelector('#ucl-sub-revoke') ? !!el.querySelector('#ucl-sub-revoke').checked : true;
+      const announceGroup = el.querySelector('#ucl-sub-announce') ? !!el.querySelector('#ucl-sub-announce').checked : true;
+      if (!id) return toast("O'yinchini tanlang");
+      const pName = (uclData?.participants || []).find((x) => x.id === id)?.name || String(id);
+      const rMsg = fromRound ? `${fromRound}-tur va undan keyingilarida` : 'joriy va keyingi o\'yinlarida';
+      if (!(await confirmBox(`«${pName}» ni turnirdan chiqarib yuborasizmi?\n${rMsg} raqiblariga avtomatik 3:0 texnik g'alaba qo'yiladi.`))) return;
+      const r = await post('/api/admin/ucl/expel', { id, fromRound: fromRound || undefined, reason, revokeOldAllow, announceGroup });
+      if (!r.ok && r.message) { toast(r.message); return; }
+      return done(r, `Chiqarildi: ${r.club || pName} (${r.techWinsCount || 0} ta o'yinga 3:0 qo'yildi) 🚫`, loadUcl);
     }
     if (act === 'ucl-kick' || act === 'ucl-kick-sel') {
       const id = act === 'ucl-kick' ? Number(btn.dataset.id) : Number(el.querySelector('#ucl-sub-old')?.value);

@@ -23,6 +23,10 @@ const schema = new mongoose.Schema({
   champion: { type: Number, default: null },
   trophyAwarded: { type: Boolean, default: false },
   allowedUsers: { type: [Number], default: [] },   // guruhda bo'lmasa ham UCL ga kirishga ruxsat berilgan userlar (admin oq ro'yxati)
+  expelledUsers: {
+    type: [{ telegramId: Number, fromRound: Number, reason: String, at: Date, _id: false }],
+    default: [],
+  }, // turnirdan chiqarib yuborilganlar (fromRound va undan keyingi turlarda raqiblariga avtomatik 3:0)
   updatedAt: { type: Date, default: Date.now },
 });
 
