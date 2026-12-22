@@ -213,6 +213,8 @@ window.UclView = (() => {
   let groupMsg = '';
   let tab = 'games'; // 'games' | 'table' | 'live' | 'rules' | 'admin' (admin faqat adminlar uchun)
   let modal = null; // { kind: 'report'|'reject'|'owner', ... }
+  let shotBusy = false;
+  let loadSeq = 0;
   // Liga uslubidagi katta chat oynasi (bottom-sheet): online holat, typing, rasm yuklash, zoom, xona ID
   let chatRoot = null, chatTimer = null, chatState = null, lastTyping = 0;
   const imgCache = new Map();
@@ -224,6 +226,7 @@ window.UclView = (() => {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => ctrl.abort(), 25000) : null;
     return fetch(path, {
+      cache: 'no-store',
       ...opts,
       signal: ctrl ? ctrl.signal : undefined,
       headers: { 'Content-Type': 'application/json', 'x-init-data': tg?.initData || '' },
@@ -945,6 +948,7 @@ window.UclView = (() => {
       payload.penMy = penMy;
       payload.penOpp = penOpp;
     }
+    if (shotBusy) return toastFn(t.uploadingShot);
     if (!modal.image) return toastFn(t.needShot);
     modal.my = myRaw;
     modal.opp = oppRaw;
@@ -979,13 +983,14 @@ window.UclView = (() => {
         tooMany: t.fast,
         timeout: t.timeoutErr,
       };
-      toastFn(r.status === 413 ? t.badImage : (map[r.error] || t.fail));
+      toastFn(r.status === 413 ? t.badImage : (map[r.error] || `${t.fail}${r.error || r.status ? ` (${r.error || r.status})` : ''}`));
     }
   }
 
   async function doSendReject() {
     if (!modal || busy) return;
     const t = L();
+    if (shotBusy) return toastFn(t.uploadingShot);
     const text = String(root.querySelector('#ucRejNote')?.value || '').trim();
     busy = true;
     const sendBtn = root.querySelector('[data-uact="m-send-reject"]');
@@ -1018,28 +1023,54 @@ window.UclView = (() => {
     if (m < 1440) return t.stHr(Math.round(m / 60));
     return t.stDate(new Date(o.lastSeen).toLocaleDateString('uz-UZ'));
   };
-  function compressChatImg(file) {
+  function compressImgToJpeg(img, w, h) {
+    const tryDraw = (maxDim, q) => {
+      const k = Math.min(1, maxDim / Math.max(w, h));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * k));
+      c.height = Math.max(1, Math.round(h * k));
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0b1220';
+      ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL('image/jpeg', q);
+    };
+    let out = tryDraw(1280, 0.80);
+    if (out.length > 2.2 * 1024 * 1024) out = tryDraw(960, 0.62);
+    if (out.length > 3.5 * 1024 * 1024) out = tryDraw(720, 0.55);
+    return out;
+  }
+  async function compressChatImg(file) {
+    // 1) createImageBitmap — zamonaviy iOS/Android WebView da EXIF va HEIC ni ham tez ochadi
+    if (typeof createImageBitmap === 'function') {
+      try {
+        const bmp = await createImageBitmap(file);
+        try {
+          return compressImgToJpeg(bmp, bmp.width, bmp.height);
+        } finally {
+          bmp.close?.();
+        }
+      } catch (_) { /* pastdagi usulga o'tamiz */ }
+    }
+    // 2) FileReader -> dataURL -> Image (createObjectURL WebView da ayrim telefonlarda qotadi)
+    const srcUrl = await readImageAsDataUrl(file);
+    if (!srcUrl) throw new Error('read');
     return new Promise((resolve, reject) => {
       let done = false;
-      const url = URL.createObjectURL(file), img = new Image();
+      const img = new Image();
       const finish = (err, val) => {
         if (done) return;
         done = true;
         clearTimeout(tm);
-        URL.revokeObjectURL(url);
         err ? reject(err) : resolve(val);
       };
-      const tm = setTimeout(() => finish(new Error('timeout')), 6000);
+      const tm = setTimeout(() => finish(new Error('timeout')), 15000);
       img.onload = () => {
-        try {
-          const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
-          c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          finish(null, c.toDataURL('image/jpeg', 0.82));
-        } catch (e) { finish(e); }
+        try { finish(null, compressImgToJpeg(img, img.naturalWidth || img.width, img.naturalHeight || img.height)); }
+        catch (e) { finish(e); }
       };
       img.onerror = () => finish(new Error('img'));
-      img.src = url;
+      img.src = srcUrl;
     });
   }
   async function loadChatImgs(box) {
@@ -1269,20 +1300,25 @@ window.UclView = (() => {
         e.target.value = '';
         const info = root.querySelector('#ucShotInfo');
         const prev = root.querySelector('#ucShotPrev');
+        shotBusy = true;
         if (info) info.textContent = L().uploadingShot;
         let dataUrl = '';
         try {
           dataUrl = await compressChatImg(f);
         } catch (_) {
-          // Canvas ishlamasa (masalan ayrim formatlar) oddiy o'qishga urinamiz
+          // Canvas ishlamasa oddiy o'qishga urinamiz
           dataUrl = await readImageAsDataUrl(f);
+        } finally {
+          shotBusy = false;
         }
-        if (!dataUrl || !/^data:image\/(jpeg|jpg|png|webp);base64,/i.test(dataUrl)) {
-          modal.image = '';
+        const okMime = /^data:image\/(jpeg|jpg|pjpeg|jfif|png|x-png|webp|gif);base64,/i.test(dataUrl);
+        if (!dataUrl || !okMime || dataUrl.length > 6.8 * 1024 * 1024) {
+          if (modal) modal.image = '';
           if (info) info.textContent = '';
           if (prev) prev.innerHTML = '';
           return toastFn(L().badImage);
         }
+        if (!modal) return;
         modal.image = dataUrl;
         if (info) info.textContent = L().shotReady;
         if (prev) prev.innerHTML = `<img src="${dataUrl}" alt=""><button type="button" data-uact="m-shot-del">✕</button>`;
@@ -1324,8 +1360,8 @@ window.UclView = (() => {
             const wasAdmin = tab === 'admin';
             if (wasAdmin && next !== 'admin') window.AdminView?.leave?.();
             tab = next;
-            if (wasAdmin && next !== 'admin') load();
-            else render();
+            render();
+            if (next === 'games' || next === 'table' || next === 'live') load();
           }
         } else if (a === 'register') doRegister();
         else if (a === 'leave') doLeave();
@@ -1391,11 +1427,16 @@ window.UclView = (() => {
   }
 
   async function load() {
+    const seq = ++loadSeq;
     const r = await api('/api/ucl');
-    if (!r.ok) { root.innerHTML = `<div class="uc-wrap">${backBtn()}<p class="uc-empty">${esc(L().err)}</p></div>`; return; }
+    if (seq !== loadSeq) return;
+    if (!r.ok) {
+      if (!data) root.innerHTML = `<div class="uc-wrap">${backBtn()}<p class="uc-empty">${esc(L().err)}</p></div>`;
+      return;
+    }
     data = r;
     if (selClub && takenSet(r).has(`${selClub.league}/${selClub.club}`)) selClub = null;
-    render();
+    if (tab !== 'admin') render();
   }
 
   function show(el, l, toast) {

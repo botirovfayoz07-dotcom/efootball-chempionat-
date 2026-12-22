@@ -94,10 +94,14 @@ bot.action(/^lang_(uz|en|ru)$/, async (ctx) => {
 
 // Mini app fayllarini (webapp/) HTTPS domen orqali beradi
 const app = express();
-app.use(express.json({ limit: '8mb' })); // Coins chek rasmi (base64) uchun
+app.use(express.json({ limit: '10mb' })); // skrinshot va chek rasmi (base64) uchun
 // Kubok sahifasi skripti lib/ ichida turadi — brauzerga /cup-page.js sifatida beriladi
-app.get('/cup-page.js', (req, res) => res.sendFile(path.join(__dirname, 'lib', 'cup-page.js')));
-app.use(express.static(path.join(__dirname, 'webapp')));
+app.get('/cup-page.js', (req, res) => { res.set('Cache-Control', 'no-cache, must-revalidate'); res.sendFile(path.join(__dirname, 'lib', 'cup-page.js')); });
+app.use(express.static(path.join(__dirname, 'webapp'), {
+  setHeaders: (res, filePath) => {
+    if (/\.(html|js|css)$/i.test(filePath)) res.set('Cache-Control', 'no-cache, must-revalidate');
+  },
+}));
 // Serverni proxy (Render, Railway, Nginx) orqasida ishlatsangiz .env da TRUST_PROXY=1 qo'ying — aks holda IP limit noto'g'ri ishlaydi
 if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
 const limits = makeLimiters({ tgUser });   // tgUser pastda e'lon qilingan (function declaration)
@@ -976,7 +980,7 @@ function decodeImage(img) {
   const s = String(img || '');
   if (!s) return null;
   const cut = s.indexOf(',');
-  if (cut < 0 || !/^data:image\/(jpeg|jpg|png|webp);base64$/i.test(s.slice(0, cut))) return false;
+  if (cut < 0 || !/^data:image\/(jpeg|jpg|pjpeg|jfif|png|x-png|webp|gif);base64$/i.test(s.slice(0, cut))) return false;
   const buf = Buffer.from(s.slice(cut + 1), 'base64');
   return buf.length < 100 || buf.length > 5 * 1024 * 1024 ? false : buf;
 }
@@ -1501,8 +1505,12 @@ const ProofImage = require('./models/ProofImage');
 const toNodeBuf = (raw) => {
   if (!raw) return null;
   if (Buffer.isBuffer(raw)) return raw;
-  if (typeof raw.value === 'function') return raw.value(true);
-  if (raw.buffer) return Buffer.from(raw.buffer, raw.byteOffset || 0, raw.position || raw.byteLength || raw.buffer.byteLength);
+  if (typeof raw.value === 'function') {
+    const v = raw.value(true);
+    return Buffer.isBuffer(v) ? v : Buffer.from(v);
+  }
+  if (raw.buffer instanceof ArrayBuffer) return Buffer.from(raw.buffer, raw.byteOffset || 0, raw.position || raw.byteLength || raw.buffer.byteLength);
+  if (raw.buffer) return Buffer.from(raw.buffer).subarray(0, raw.position || raw.buffer.length);
   return Buffer.from(raw);
 };
 // Telegram serveridagi yoki MongoDB zaxira omboridagi rasmni (isbot / murojaat skrinshoti) ilovaga uzatadi.
