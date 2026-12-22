@@ -1239,8 +1239,9 @@ window.AdminView = (() => {
           </div>
           ${expelledList.length ? `<div style="margin-top:10px;display:grid;gap:5px;">
             <div class="ad-hint"><b>Chiqarib yuborilganlar (${expelledList.length}):</b></div>
-            ${expelledList.map((u) => `<div style="padding:5px 8px;border-radius:8px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);font-size:12px;">
-              <b>${esc(u.name)}</b> · <span class="ad-hint">${u.fromRound}-turdan 3:0</span>${u.reason ? ` · ${esc(u.reason)}` : ''}
+            ${expelledList.map((u) => `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);font-size:12px;">
+              <span style="min-width:0;flex:1;"><b>${esc(u.name)}</b> · <span class="ad-hint">${u.fromRound}-turdan 3:0</span>${u.reason ? ` · ${esc(u.reason)}` : ''}</span>
+              <button class="ad-btn ok sm" data-act="ucl-unexpel" data-id="${u.id}" data-name="${esc(u.name)}" style="flex-shrink:0;">↩️ Qaytarish</button>
             </div>`).join('')}
           </div>` : ''}
         </div>` : ''}
@@ -2019,6 +2020,17 @@ window.AdminView = (() => {
       const r = await post('/api/admin/ucl/expel', { id, fromRound: fromRound || undefined, reason, revokeOldAllow, announceGroup });
       if (!r.ok && r.message) { toast(r.message); return; }
       return done(r, `Chiqarildi: ${r.club || pName} (${r.techWinsCount || 0} ta o'yinga 3:0 qo'yildi) 🚫`, loadUcl);
+    }
+    if (act === 'ucl-unexpel') {
+      const id = Number(btn.dataset.id);
+      const name = btn.dataset.name || String(id);
+      const restoreAllow = el.querySelector('#ucl-sub-allow') ? !!el.querySelector('#ucl-sub-allow').checked : false;
+      const announceGroup = el.querySelector('#ucl-sub-announce') ? !!el.querySelector('#ucl-sub-announce').checked : true;
+      if (!(await confirmBox(`«${name}» ni turnirga qaytarasizmi?\nChiqarilgani sababli qo'yilgan barcha 3:0 texnik mag'lubiyatlar olib tashlanadi.`))) return;
+      const r = await post('/api/admin/ucl/unexpel', { id, restoreAllow, announceGroup });
+      if (!r.ok && r.message) { toast(r.message); return; }
+      const revTxt = r.revertedCount > 0 ? ` (${r.revertedCount} ta 3:0 bekor qilindi)` : '';
+      return done(r, `Qaytarildi: ${r.club || name}${revTxt} ✅`, loadUcl);
     }
     if (act === 'ucl-kick' || act === 'ucl-kick-sel') {
       const id = act === 'ucl-kick' ? Number(btn.dataset.id) : Number(el.querySelector('#ucl-sub-old')?.value);
