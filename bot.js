@@ -1005,16 +1005,28 @@ async function sendToIds(ids, text, buf, silent = false) {
       return;
     }
     const media = fileId || { source: buf };
-    const m = await tgTimeout(bot.telegram.sendPhoto(id, media, { caption: text.slice(0, 1000), disable_notification: silent, ...kb }), 12000);
+    let m;
+    try {
+      m = await tgTimeout(bot.telegram.sendPhoto(id, media, { caption: text.slice(0, 1000), disable_notification: silent, ...kb }), 12000);
+    } catch (e) {
+      // Inline webApp tugma URL yoki markup xatosi bo'lsa, tugmasiz qayta urinib ko'ramiz
+      if (/button|url|markup|keyboard/i.test(String(e?.message || ''))) {
+        m = await tgTimeout(bot.telegram.sendPhoto(id, fileId || { source: buf }, { caption: text.slice(0, 1000), disable_notification: silent }), 12000);
+      } else {
+        throw e;
+      }
+    }
     if (!fileId) fileId = m.photo?.[m.photo.length - 1]?.file_id || '';
   };
   if (buf && !fileId && ids.length > 1) {
-    try { await sendOne(ids[0]); anyOk = true; } catch (e) { console.error('sendToIds first:', e.message); }
+    try { await sendOne(ids[0]); anyOk = true; } catch (e) { console.error('sendToIds first:', ids[0], e.message); }
     const rest = await Promise.allSettled(ids.slice(1).map((id) => sendOne(id)));
+    rest.forEach((r, i) => { if (r.status === 'rejected') console.error('sendToIds:', ids[i + 1], r.reason?.message || r.reason); });
     if (rest.some((r) => r.status === 'fulfilled')) anyOk = true;
     return { ok: anyOk, fileId };
   }
   const rs = await Promise.allSettled(ids.map((id) => sendOne(id)));
+  rs.forEach((r, i) => { if (r.status === 'rejected') console.error('sendToIds:', ids[i], r.reason?.message || r.reason); });
   return { ok: rs.some((r) => r.status === 'fulfilled'), fileId };
 }
 // «Muammoli holatlar»: ligada yordamchi admin bo'lsa — birinchi tayinlangani, bo'lmasa — katta adminlar
@@ -1485,12 +1497,39 @@ async function helperCanSee(uid, fid) {
   return lgs.length > 0 && !!(await LeagueHelper.exists({ telegramId: uid, league: { $in: lgs } }));
 }
 const UclMatch = require('./models/UclMatch');
-// Telegram serveridagi rasmni (isbot / murojaat skrinshoti) ilovaga uzatadi. Faqat adminlar yoki rasm egasi ko'ra oladi
+const ProofImage = require('./models/ProofImage');
+const toNodeBuf = (raw) => {
+  if (!raw) return null;
+  if (Buffer.isBuffer(raw)) return raw;
+  if (typeof raw.value === 'function') return raw.value(true);
+  if (raw.buffer) return Buffer.from(raw.buffer, raw.byteOffset || 0, raw.position || raw.byteLength || raw.buffer.byteLength);
+  return Buffer.from(raw);
+};
+// Telegram serveridagi yoki MongoDB zaxira omboridagi rasmni (isbot / murojaat skrinshoti) ilovaga uzatadi.
 app.get('/api/file/:fid', ah(async (req, res) => {
   const u = tgUser(req);
   if (!u) return res.status(401).json({ error: 'auth' });
   const fid = String(req.params.fid);
   if (!/^[\w\-]{20,250}$/.test(fid)) return res.status(400).json({ error: 'fail' });
+  if (fid.startsWith('db_')) {
+    const doc = await ProofImage.findOne({ key: fid }).lean();
+    if (!doc) return res.status(404).json({ error: 'notfound' });
+    const okDb = ADMINS.includes(u.id) || (doc.owner || []).includes(u.id);
+    if (!okDb) return res.status(403).json({ error: 'forbidden' });
+    const buf = toNodeBuf(doc.data);
+    if (buf && buf.length) {
+      res.set('Content-Type', doc.mime || 'image/jpeg');
+      res.set('Cache-Control', 'private, max-age=86400');
+      return res.send(buf);
+    }
+    if (!doc.tgFileId) return res.status(404).json({ error: 'notfound' });
+    const link = await tgTimeout(bot.telegram.getFileLink(doc.tgFileId), 12000);
+    return https.get(String(link.href || link), (r) => {
+      res.set('Content-Type', r.headers['content-type'] || doc.mime || 'image/jpeg');
+      res.set('Cache-Control', 'private, max-age=86400');
+      r.pipe(res);
+    }).on('error', () => res.status(502).end());
+  }
   const [matchChatKeys, uclChatKeys] = await Promise.all([
     ChatMessage.find({ kind: 'match', fileId: fid }).select('key').lean(),
     ChatMessage.find({ kind: 'ucl', fileId: fid }).select('key').lean(),
@@ -1509,11 +1548,11 @@ app.get('/api/file/:fid', ah(async (req, res) => {
          $or: [{ home: u.id }, { away: u.id }],
        }));
   if (!ok) return res.status(403).json({ error: 'forbidden' });
-  const link = await bot.telegram.getFileLink(fid);
+  const link = await tgTimeout(bot.telegram.getFileLink(fid), 12000);
   https.get(String(link.href || link), (r) => {
     res.set('Content-Type', r.headers['content-type'] || 'image/jpeg'); res.set('Cache-Control', 'private, max-age=86400');
     r.pipe(res);
-  }).on('error', () => res.status(502).end());
+  }).on('error', (e) => { console.error('/api/file proxy:', e.message); if (!res.headersSent) res.status(502).end(); });
 }));
 
 // Kunlik bonus: Toshkent vaqti bo'yicha kuniga bir marta; ketma-ket kunlar uchun ko'proq Coins

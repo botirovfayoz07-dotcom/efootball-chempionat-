@@ -66,18 +66,19 @@ window.AdminView = (() => {
   const imgCache = new Map();
   async function loadImgs(root) {
     if (!root) return;
-    for (const im of root.querySelectorAll('img[data-fid]:not([data-ok])')) {
+    const imgs = [...root.querySelectorAll('img[data-fid]:not([data-ok])')];
+    await Promise.all(imgs.map(async (im) => {
       im.dataset.ok = '1';
       const fid = im.dataset.fid;
       if (!imgCache.has(fid)) {
         try {
           const r = await fetch('/api/file/' + encodeURIComponent(fid), { headers: { 'x-init-data': tg?.initData || '' } });
-          if (!r.ok) throw 0;
+          if (!r.ok) { im.alt = '⚠️ rasm yuklanmadi (' + r.status + ')'; return; }
           imgCache.set(fid, URL.createObjectURL(await r.blob()));
-        } catch (_) { im.alt = '⚠️ rasm yuklanmadi'; continue; }
+        } catch (_) { im.alt = '⚠️ rasm yuklanmadi'; return; }
       }
       im.src = imgCache.get(fid);
-    }
+    }));
   }
 
   function lightbox(src) {
@@ -1150,6 +1151,7 @@ window.AdminView = (() => {
             <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}" data-src="${src}">${isConf ? '💾 Tuzatish' : '✅ Tasdiqlash'}</button>
             <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home">3:0 H</button>
             <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away">0:3 A</button>
+            ${(isConf || m.hg != null || m.status !== 'scheduled') ? `<button class="ad-btn bad sm" data-act="ucl-reset-match" data-id="${m.id}">🗑 Olib tashlash</button>` : ''}
             ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}">💬 ${m.chatCount}</button>` : ''}
           </div>
           ${uclChatBlock(m.id)}
@@ -1217,7 +1219,7 @@ window.AdminView = (() => {
           <span class="ucl-row-meta">${expelledList.length ? `<span style="color:#f87171;">${expelledList.length} chiq.</span> ` : ''}<b>${subPool.length}</b> <i class="ucl-row-chev">${uclSubOpen ? '▴' : '▾'}</i></span>
         </button>
         ${uclSubOpen ? `<div class="ucl-row-body">
-          <p class="ad-hint" style="margin:0 0 8px;"><b>Almashtirish:</b> klub yangi odamga o'tadi. <b>Chiqarib yuborish:</b> tanlangan turdan boshlab raqiblariga avtomatik <b>3:0 texnik g'alaba</b> beriladi.</p>
+          <p class="ad-hint" style="margin:0 0 8px;"><b>Almashtirish:</b> klub yangi odamga o'tadi (chiqarilgan bo'lsa, <b>3:0 texnik mag'lubiyatlar olib tashlanadi</b>). <b>Chiqarib yuborish:</b> tanlangan turdan boshlab <b>faqat o'sha tur ochilganda</b> raqibiga avtomatik <b>3:0 texnik g'alaba</b> beriladi (kelgusi yopiq turlarga oldindan berilmaydi).</p>
           <div class="ad-row" style="gap:6px;flex-wrap:wrap;">
             <select id="ucl-sub-old" style="flex:1;min-width:150px;">
               ${subPool.map((p) => `<option value="${p.id}">${esc(p.name)}${p.expelled ? ' (CHIQARILGAN)' : ''}</option>`).join('')}
@@ -1291,6 +1293,7 @@ window.AdminView = (() => {
           <button class="ad-btn ok sm" data-act="ucl-save" data-id="${m.id}">✅ Saqlash / Tasdiqlash</button>
           <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="home" title="Uyga 3:0 texnik g'alaba">3:0 H</button>
           <button class="ad-btn sm" data-act="ucl-tech" data-id="${m.id}" data-side="away" title="Mehmonga 3:0 texnik g'alaba">0:3 A</button>
+          ${(m.status !== 'scheduled' || m.hg != null) ? `<button class="ad-btn bad sm" data-act="ucl-reset-match" data-id="${m.id}" title="Natijani olib tashlash (o'ynalmagan holatga qaytarish)">🗑 Olib tashlash</button>` : ''}
           ${m.chatCount ? `<button class="ad-btn ghost sm" data-act="ucl-viewchat" data-id="${m.id}">💬 ${m.chatCount}</button>` : ''}
           ${m.stage === 'league' && m.round >= 2 ? `<button class="ad-btn sm" data-act="ucl-central-post" data-round="${m.round}" data-mid="${m.id}" title="Markaziy uchrashuv qilib guruhga yuborish">🔥</button>` : ''}
         </div>
@@ -1971,6 +1974,12 @@ window.AdminView = (() => {
       const r = await post('/api/admin/ucl/result', { id, tech: side });
       return done(r, 'Texnik natija saqlandi ✅', loadUcl);
     }
+    if (act === 'ucl-reset-match') {
+      const id = btn.dataset.id;
+      if (!(await confirmBox("Bu natija olib tashlansinmi?\nO'yin o'ynalmagan holatga qaytadi va ochko/gollar hisobdan chiqariladi."))) return;
+      const r = await post('/api/admin/ucl/match/reset', { id });
+      return done(r, "Natija olib tashlandi — o'yin o'ynalmagan holatda 🔄", loadUcl);
+    }
     if (act === 'ucl-extend') {
       const round = Number(btn.dataset.round), hours = Number(btn.dataset.hours);
       const r = await post('/api/admin/ucl/round/extend', { round, hours });
@@ -1994,7 +2003,8 @@ window.AdminView = (() => {
       if (!(await confirmBox(`Tanlangan o'yinchini chetlatib, klubini ${target} ga o'tkazasizmi?`))) return;
       const r = await post('/api/admin/ucl/substitute', { oldId, target, reason, allowNoGroup, revokeOldAllow, announceGroup });
       if (!r.ok && r.message) { toast(r.message); return; }
-      return done(r, `Almashtirildi: ${r.club || ''} → ${r.user || target} 🔄`, loadUcl);
+      const revTxt = r.revertedCount > 0 ? ` (${r.revertedCount} ta 3:0 olib tashlandi)` : '';
+      return done(r, `Almashtirildi: ${r.club || ''} → ${r.user || target}${revTxt} 🔄`, loadUcl);
     }
     if (act === 'ucl-expel') {
       const id = Number(el.querySelector('#ucl-sub-old')?.value);
@@ -2004,8 +2014,8 @@ window.AdminView = (() => {
       const announceGroup = el.querySelector('#ucl-sub-announce') ? !!el.querySelector('#ucl-sub-announce').checked : true;
       if (!id) return toast("O'yinchini tanlang");
       const pName = (uclData?.participants || []).find((x) => x.id === id)?.name || String(id);
-      const rMsg = fromRound ? `${fromRound}-tur va undan keyingilarida` : 'joriy va keyingi o\'yinlarida';
-      if (!(await confirmBox(`«${pName}» ni turnirdan chiqarib yuborasizmi?\n${rMsg} raqiblariga avtomatik 3:0 texnik g'alaba qo'yiladi.`))) return;
+      const rMsg = fromRound ? `${fromRound}-turdan boshlab har bir tur ochilganda` : 'joriy va keyingi turlar ochilganda';
+      if (!(await confirmBox(`«${pName}» ni turnirdan chiqarib yuborasizmi?\n${rMsg} raqibiga avtomatik 3:0 texnik g'alaba qo'yiladi (kelgusi yopiq turlarga oldindan berilmaydi).`))) return;
       const r = await post('/api/admin/ucl/expel', { id, fromRound: fromRound || undefined, reason, revokeOldAllow, announceGroup });
       if (!r.ok && r.message) { toast(r.message); return; }
       return done(r, `Chiqarildi: ${r.club || pName} (${r.techWinsCount || 0} ta o'yinga 3:0 qo'yildi) 🚫`, loadUcl);

@@ -22,7 +22,7 @@ const schema = new mongoose.Schema({
   claim: { type: { hg: Number, ag: Number, by: Number }, default: null, _id: false },
   proofs: { type: [{ by: Number, text: String, fileId: String, hg: Number, ag: Number, at: Date, _id: false }], default: [] },
   confirmedBy: { type: String, enum: ['player', 'admin', 'auto', null], default: null },
-  auto: { type: { kind: String, at: Date }, default: null, _id: false },
+  auto: { type: { kind: String, reason: String, at: Date }, default: null, _id: false },
   opensAt: { type: Date, default: null },        // tur ochilish vaqti
   deadline: { type: Date, default: null },       // tur yopilish (dedlayn) vaqti
   isCentral: { type: Boolean, default: false },  // turning markaziy uchrashuvi
